@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkBridge · Printed film lab</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f2ec;margin:0;color:#292a29;font:16px/1.5 system-ui,sans-serif}header,main{max-width:1120px;width:94%;margin:auto}header,.line,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header,.line{justify-content:space-between}header{padding:20px 0;border-bottom:1px solid #c9c6bd}header b{font-size:22px;letter-spacing:-1px}header b:before{content:'▥';color:#b34821;margin-right:9px}h1{font-size:clamp(30px,4vw,52px);letter-spacing:-.055em;line-height:1.1;margin:30px 0 10px}h2{font-size:20px;margin:0}p{margin:7px 0}small,.label{font-size:14px;color:#585853}
+.layout{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin:24px 0 16px}
+section,aside,details{border:1px solid #d8d4ca;border-radius:18px;background:white;padding:clamp(14px,2.1vw,26px);min-width:0}aside{background:#202c2f;color:white}aside b{font-size:38px;letter-spacing:-.04em;display:block;color:#b2efd9}aside hr{border:none;border-bottom:1px solid #526063;margin:18px 0}aside small{color:#d3dbdd}
+button,select{font:inherit;font-weight:600;color:inherit;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid #918f88;background:white;cursor:pointer;max-width:100%}
+button:hover,button[aria-pressed=true]{background:#202c2f;color:white}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #b43488;outline-offset:3px}
+button:disabled{cursor:default;opacity:.48}
+#grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;border-inline:8px solid #bd8055;margin:16px 0;padding-inline:3px}
+#grid button{width:100%;padding:0;aspect-ratio:1;min-height:0;border:0;border-radius:4px;font-size:clamp(11px,2vw,18px)}
+.free{background:#eeeae3}.ink{background:#344247;color:white}.defect{background:#ffdfce;color:#923006}.patch{background:#8ee2c3;color:#064a37}.blocked{background:repeating-linear-gradient(45deg,#eee 0 3px,#ccc 3px 5px);color:#333}
+#grid button:hover{box-shadow:inset 0 0 0 3px #b43488;color:#b43488;background:#fff}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.legend span{padding:4px 9px;border-radius:5px;font-size:14px}
+.controls{margin-top:10px}.controls button{flex:auto}#proof{border-top:1px solid #ddd;padding-top:12px;margin-top:15px}summary{font-weight:700;cursor:pointer}footer{padding:20px 0 40px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:480px){#grid{gap:2px;border-width:4px}button{padding:7px}header{padding:12px 0}}
+</style>
+<header><b>InkBridge</b><span class="label">PRINTED MATERIALS　 /　 VIRTUAL LAB</span></header>
+<main>
+<h1>Where would one defect break the film?</h1>
+<p>Find vulnerable cells, then add the fewest printed cells needed to survive any single loss between two contacts.</p>
+<div class="layout">
+<section>
+<div class="line"><h2 id="heading">Original film</h2><select id="sample" aria-label="Example film"><option>Worn strip</option><option>Broken track</option><option>Narrow passage</option><option>Blank sheet</option></select></div>
+<div class="controls"><button id="before" aria-pressed="true">Original</button><button id="after" aria-pressed="false">Show reinforcement</button><button id="reset">Reset</button></div>
+<div id="grid" role="group" aria-label="Editable film between left and right contacts"></div>
+<div class="legend"><span class="ink">Printed</span><span class="defect">! Critical</span><span class="patch">+ Added</span><span class="blocked">× Blocked</span><span class="free">Available</span></div>
+<p class="label">Select any cell to cycle through available, printed and blocked. Editing returns to the original view. The copper bars are fixed contacts.</p>
+<p id="proof" role="status"></p>
+</section>
+<aside aria-live="polite">
+<small>Original single points of failure</small><b id="weak"></b>
+<p id="baseline"></p><hr>
+<small>Minimum extra printed cells</small><b id="cost"></b>
+<p id="comparison"></p><hr>
+<small>Single-cell removal check</small><b id="tested"></b>
+<p id="explain"></p>
+</aside></div>
+<details><summary>How it works and where it stops</summary>
+<p>Each cell is a synthetic equal-area patch of conductive ink. Only shared edges conduct. A blank cell costs one unit to print, existing ink costs zero, and blocked substrate cannot be printed. The two side contacts cannot fail.</p>
+<p>The algorithm sends two units of flow from left to right. Each usable cell has capacity one, so the routes share no cell. Residual edges let the second route rearrange the first. With two disjoint paths, removing any one printed cell leaves a path. Conversely, if all paths share a cell, losing it disconnects the film. Minimum-cost flow therefore minimizes added area for this grid criterion.</p>
+<p>A separate flood fill removes each printed cell in turn and checks connectivity. The white space between cells is a visual separator. Ink amount is measured in cells only. The model omits resistance, print thickness, contact degradation, correlated cracks and process tolerances. No measured durability or material savings are claimed.</p>
+</details>
+<footer class="label">Synthetic examples · Offline · Built with OpenAI Codex</footer>
+</main>
+<script src="flow.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const demo=['..###...#...','###.##..####','..X..####.X.','#####..##...','...X..#..###','.###...###..']
+const cases=[demo,demo.map(s=>s.slice(0,6)+'.'+s.slice(7)),demo.map((s,i)=>s.slice(0,6)+(i===2?'#':'X')+s.slice(7)),Array(6).fill('............')]
+let rows,plan=false
+function reset(){rows=[...cases[$('sample').selectedIndex]];plan=false;draw()}
+function draw(){
+ const m=network(rows), ok=m.added!==null, count=m.base.size
+ if(!ok)plan=false
+ $('before').setAttribute('aria-pressed',!plan);$('after').setAttribute('aria-pressed',plan);$('after').disabled=!ok
+ $('heading').textContent=plan?'Reinforced film':'Original film'
+ $('weak').textContent=m.before.connected?m.before.critical.length:'No path'
+ $('baseline').textContent=count+' printed cells. '+(m.before.connected?'Each marked cell can break the connection on its own.':'The original film is disconnected.')
+ $('cost').textContent=ok?'+'+m.added.length:'Impossible'
+ $('comparison').textContent=m.single===null?'No route can cross the blocked substrate.':'One route needs '+m.single.length+' extra cells. '+(ok?'Two independent routes need '+m.added.length+' in total.':'Blocked cells prevent a second independent route.')
+ const total=count+(m.added?.length||0)
+ $('tested').textContent=ok?(total-m.after.critical.length)+' / '+total:'Unavailable'
+ $('explain').textContent=ok?'The reinforced grid stays connected after each separate removal.':'Free more substrate to permit two disjoint routes.'
+ $('proof').textContent=plan?'Reinforced · '+total+' printed cells · 0 critical cells':m.before.connected?'Original · '+(count-m.before.critical.length)+' of '+count+' single removals preserve a path.':'Original · No connection between contacts.'
+ $('grid').replaceChildren()
+ for(const [i,c] of [...rows.join('')].entries()){
+  let k=c==='X'?'blocked':plan&&m.added.includes(i)?'patch':!plan&&m.before.critical.includes(i)?'defect':c==='#'?'ink':'free'
+  const cell=document.createElement('button')
+  cell.className=k;cell.textContent=({patch:'+',defect:'!',blocked:'×'})[k]||''
+  let y=Math.floor(i/12),x=i%12
+  cell.setAttribute('aria-label','Row '+(y+1)+', column '+(x+1)+', '+({patch:'suggested addition',ink:'printed',defect:'critical',blocked:'blocked',free:'available'})[k])
+  cell.onclick=()=>{rows[y]=rows[y].slice(0,x)+({'.':'#','#':'X',X:'.'})[c]+rows[y].slice(x+1);plan=false;draw();$('grid').children[i].focus()}
+  $('grid').append(cell)
+ }
+}
+$('sample').onchange=reset;$('reset').onclick=reset
+$('before').onclick=()=>{plan=false;draw()};$('after').onclick=()=>{plan=true;draw()};reset()
+</script></html>

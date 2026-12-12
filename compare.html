@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkBridge | Equal-area challenge</title>
+<style>
+*{box-sizing:border-box}body{max-width:1080px;margin:auto;background:#f6f4ef;color:#193234;font:16px/1.48 system-ui,sans-serif;padding:24px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #b4c1bd;padding-bottom:14px}a{color:#135959;font-weight:650}h1{font-size:clamp(30px,4vw,49px);line-height:1.1;letter-spacing:-.045em;margin:22px 0 10px}p,h2{margin:8px 0}h2{font-size:20px}section,article,details{background:white;border:1px solid #d1d9d4;border-radius:15px;padding:18px;margin-top:16px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{min-width:0}button,select{font:inherit;color:inherit;border:1px solid #688786;background:white;border-radius:8px;padding:9px;min-height:44px;cursor:pointer;max-width:100%}button.primary{background:#173f40;color:white}button:hover{outline:2px solid #be6330}:focus-visible{outline:3px solid #a3326b;outline-offset:3px}summary{cursor:pointer;font-weight:650}small{font-size:14px;color:#415e5b}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);border-inline:6px solid #b2794f;gap:2px;padding-inline:2px;margin:14px 0}.grid span{aspect-ratio:1;display:grid;place-content:center;border-radius:3px;font-size:clamp(11px,1.4vw,17px);font-weight:bold;background:#edeae4}.grid .ink{background:#384648}.grid .extra{background:#83dbbe}.grid .gone{background:#ffc8af;color:#822808;outline:2px solid #b93804;z-index:1}.grid .block{background:#c8c7c1}.grid .open{background:#eaf1ef;outline:1px dashed #b93804}
+strong{color:#05604d}.bad{color:#a63609}.big{font-weight:720;font-size:26px}table{width:100%;text-align:left;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{padding:6px;border-bottom:1px solid #ddd}
+@media(max-width:730px){main{display:block}body{padding:12px}section,article,details{padding:12px}table{font-size:13px}th,td{padding:3px}}
+</style>
+<header><b>▥　InkBridge　 /　 Fixed-strip experiment</b><a href="index.html">Edit a film →</a></header>
+<h1>Same printed area. Different weak spots.</h1>
+<p>A printer can add three cells to a worn strip. Both plans survive every single loss. What if a scratch crosses two neighboring cells?</p>
+<section>
+<nav><button id="hit" class="primary">Remove cells 29 + 41</button><button id="clear">Restore both</button><select id="pair" aria-label="Pair of sites"></select></nav>
+<p id="note" role="status"></p>
+<small>Dark = printed　 + = extra ink　 × = blocked　 − = removed　 Dashed = hit on a blank or blocked site</small>
+</section>
+<main>
+<article><h2>A　Minimum area</h2><small id="aInfo"></small><div id="a" class="grid"></div><div class="row"><strong class="big" id="aState"></strong><span id="aCount"></span></div></article>
+<article><h2>B　Minimum area + pair screen</h2><small id="bInfo"></small><div id="b" class="grid"></div><div class="row"><strong class="big" id="bState"></strong><span id="bCount"></span></div></article>
+</main>
+<section><h2>Which patches work best together?</h2><p id="summary"></p>
+<details><summary>Inspect all minimum layouts</summary>
+<table><thead><tr><th>Added cells</th><th>Single losses survived</th><th>Pair failures</th><th>Both printed, failures / pairs</th></tr></thead><tbody id="body"></tbody></table></details>
+<p><small>All 66 horizontal and 60 vertical pairs count once, including sites without ink. These counts are not probabilities. B is chosen and evaluated on this same strip. A longer scratch, loss of a contact or high resistance can defeat this model.</small></p></section>
+<script src="flow.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const film=['..###...#...','###.##..####','..X..####.X.','#####..##...','...X..#..###','.###...###..']
+const cells=[...film.join('')],m=network(film)
+const free=cells.flatMap((c,i)=>c==='.'?[i]:[])
+const pairs=cells.flatMap((_,i)=>[...(i%12<11?[[i,i+1]]:[]),...(i<60?[[i,i+12]]:[])])
+function measure(add){
+ const ink=new Set([...m.base,...add])
+ if([...ink].some(i=>!m.crossing(ink,i)))return null
+ const failures=pairs.filter(([x,y])=>{const left=new Set(ink);left.delete(x);left.delete(y);return !m.crossing(left)})
+ return {add,ink,failures,both:pairs.filter(([x,y])=>ink.has(x)&&ink.has(y)).length}
+}
+const candidates=[]
+for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)for(let k=j+1;k<free.length;k++){
+ const tested=measure([free[i],free[j],free[k]])
+ if(tested)candidates.push(tested)
+}
+candidates.sort((x,y)=>x.failures.length-y.failures.length)
+const A=measure(m.added),B=candidates[0]
+for(const r of candidates){
+ const tr=$('body').insertRow()
+ for(const v of [r.add.join(', '),r.ink.size+' / '+r.ink.size,r.failures.length+' / '+pairs.length,r.failures.length+' / '+r.both])tr.insertCell().textContent=v
+}
+$('summary').textContent=candidates.length+' three-cell layouts survive every single loss. '+candidates.filter(x=>!x.failures.length).length+' also survive all '+pairs.length+' adjacent pairs. B uses the first such layout in cell-number order.'
+$('pair').add(new Option('No damage',''))
+pairs.forEach(([x,y],i)=>$('pair').add(new Option('Sites '+x+' + '+y+(y===x+1?' · horizontal':' · vertical'),i)))
+function render(){
+ const hit=$('pair').value===''?[]:pairs[+$('pair').value]
+ const states=[]
+ for(const [key,r] of [['a',A],['b',B]]){
+  const left=new Set(r.ink)
+  $(key).replaceChildren()
+  cells.forEach((c,i)=>{
+   const v=document.createElement('span'),cut=hit.includes(i)
+   v.className=cut?(left.has(i)?'gone':'open'):r.add.includes(i)?'extra':c==='#'?'ink':c==='X'?'block':''
+   if(cut)left.delete(i)
+   v.textContent=({gone:'−',extra:'+',block:'×',open:'·'})[v.className]||''
+   v.title='Cell '+i;$(key).append(v)
+  })
+  const intact=m.crossing(left)
+  states.push(intact?'connected':'disconnected')
+  $(key+'Info').textContent='Added '+r.add.join(', ')+' · '+r.ink.size+' printed cells before damage'
+  $(key+'Count').textContent=r.failures.length+' / '+pairs.length+' pair failures'
+  $(key+'State').textContent=intact?'Connected':'Disconnected'
+  $(key+'State').className=intact?'big':'big bad'
+ }
+ $('note').textContent=(hit.length?'Sites '+hit.join(' + '):'Undamaged')+' · A '+states[0]+' · B '+states[1]+'. Cell IDs run 0–71, left to right from the top.'
+}
+$('hit').onclick=()=>{$('pair').value=pairs.findIndex(([x,y])=>x===29&&y===41);render()}
+$('clear').onclick=()=>{$('pair').value='';render()}
+$('pair').onchange=render;$('hit').click()
+</script></html>
