@@ -22,14 +22,27 @@ strong{font-size:21px;color:#08664e}.broken{color:#ab3b0d}small{font-size:14px}
 @media(min-width:880px){.cards{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:879px){.cards{grid-template-columns:1fr}}
 .grid span{font-size:11px}
+article output{display:block;font-weight:650;margin-top:8px;font-variant-numeric:tabular-nums}
+article .bar{height:9px;background:#e2e8e7;border-radius:5px;overflow:hidden;margin:7px 0}
+article .bar div{height:100%;background:#126353}
+article .units{font-size:14px;font-variant-numeric:tabular-nums}
+#network{border-left:5px solid #0b695a;background:#eef8f4}
+#network summary{cursor:pointer;font-weight:650}
 </style>
 <header><b>INKBRIDGE / 03</b><a href="diagonal.html">Return to diagonal tests</a></header>
 <main><h1>Can two losses do more than three?</h1>
 <p>All three repairs keep a crossing under each of 188 straight three-site cuts. Now remove two sites anywhere on the strip. Each trial starts with a fresh copy.</p>
 <section><h2>Apply the same two losses</h2>
 <div class="controls"><button>2 + 57</button><button>29 + 60</button><button>2 + 60</button>
+<button>54 + 59</button>
 <select id="menu" aria-label="Choose two of the 38 shared sites"></select></div>
 <p role="status" id="result"></p></section>
+<section id="network"><h2>Does a crossing tell the whole story?</h2>
+<p>Try <b>54 + 59</b>. All three connect. Compare how much of each layout’s original conductance remains in an ideal network.</p>
+<details><summary>How to read the bars</summary>
+<p>Give each side-to-side link one unit of conductance. Hold every left-edge site at potential 1 and every right-edge site at 0. The total current from the left gives the network conductance G. We divide the damaged G by the intact G of that same layout. All paths contribute, even though the green dots show only one.</p>
+<p>The solver eliminates internal nodes one at a time. When a node has incident conductances g₁, …, gₙ, removing it adds gᵢ × gⱼ / (g₁ + … + gₙ) between each pair of its neighbors. The final link joins the two contacts. Isolated sites contribute nothing.</p>
+<p>Of 703 shared pairs, 501 keep all three layouts connected. Among those 501, 54 + 59 gives the widest spread in retained percentage. This example was selected after testing. These are dimensionless model values. We have no measurements of film thickness, junctions or contact resistance.</p></details></section>
 <div class="cards" id="cards"></div>
 <p><small>Green dots trace a crossing. Orange numbers mark removed sites. Blue outlines show the two additions to C. × marks an unavailable site.</small></p>
 <section><h2>Why compare 703 pairs?</h2>
@@ -83,19 +96,53 @@ const shared=[...C].sort((a,b)=>a-b)
 const hits=shared.flatMap((a,i)=>shared.slice(i+1).map(b=>[a,b]))
 const menu=$('menu')
 hits.forEach((t,i)=>menu.add(new Option(t.join(' + '),i)))
+// Eliminate internal vertices, merging all sites on each ideal contact.
+function network(printed,removed){
+ const graph=new Map()
+ const node=i=>i%12===0?-1:i%12===11?-2:i
+ const join=(u,v,g)=>{
+  if(u===v)return
+  for(const [a,b] of [[u,v],[v,u]]){
+   if(!graph.has(a))graph.set(a,new Map())
+   const row=graph.get(a)
+   row.set(b,(row.get(b)||0)+g)
+  }
+ }
+ const live=new Set([...printed].filter(i=>!removed.includes(i)))
+ for(const i of live){
+  if(i%12!==11&&live.has(i+1))join(node(i),node(i+1),1)
+  if(live.has(i+12))join(node(i),node(i+12),1)
+ }
+ for(const i of live){
+  if(node(i)!==i||!graph.has(i))continue
+  const edges=[...graph.get(i)]
+  const total=edges.reduce((n,e)=>n+e[1],0)
+  edges.forEach(([a,g],k)=>{
+   graph.get(a).delete(i)
+   for(let j=0;j<k;j++)join(a,edges[j][0],g*edges[j][1]/total)
+  })
+  graph.delete(i)
+ }
+ return graph.get(-1)?.get(-2)||0
+}
 const cards=repairs.map(add=>{
  const filmSet=new Set([...C,...add])
  const card=document.createElement('article')
  const count=failures(filmSet,hits).length
- card.innerHTML='<h2>C + '+add.join(' + ')+'</h2><small>'+count+' failures / '+hits.length+' pairs</small><div class="grid" aria-hidden="true"></div><strong></strong>'
+ card.innerHTML='<h2>C + '+add.join(' + ')+'</h2><small>'+count+' failures / '+hits.length+' pairs</small><div class="grid" aria-hidden="true"></div><strong></strong><output></output><div class="bar" aria-hidden="true"><div></div></div><div class="units"></div>'
  $('cards').append(card)
- return {add,filmSet,card}
+ return {add,filmSet,card,intact:network(filmSet,[])}
 })
 const buttons=[...document.querySelectorAll('button')]
 function draw(){
  const hit=hits[menu.selectedIndex]
  const survivors=[]
- for(const {add,filmSet,card} of cards){
+ for(const {add,filmSet,card,intact} of cards){
+  const after=network(filmSet,hit)
+  const percent=(100*after/intact).toFixed(1)+'%'
+  card.querySelector('output').textContent=percent+' of model conductance retained'
+  card.querySelector('.bar div').style.width=percent
+  card.querySelector('.units').textContent='G before '+intact.toFixed(5)+' → after '+after.toFixed(5)
   const route=path(filmSet,hit)
   if(route.length)survivors.push(add.join(' + '))
   const label=card.querySelector('strong')
