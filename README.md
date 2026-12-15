@@ -1,5 +1,7 @@
 # InkBridge
 
+[Open the live comparison](https://estona815.github.io/inkbridge/compare.html) · [Original two-site release](https://github.com/estona815/inkbridge/tree/42b042a93cdeaee1a8c410c9ae6c2fd310100d34)
+
 ## Start here · Equal-area challenge
 
 Extract the folder and open **compare.html** in a modern browser. No build step, network, account or key is required. Choose **Restore both**, then **Remove cells 29 + 41**. Both designs print 37 cells. Only B still connects the contacts. Try any pair or inspect all eight minimum plans. **Edit a film** opens the general single-loss solver. The pair study uses only the supplied worn strip.
@@ -7,6 +9,10 @@ Extract the folder and open **compare.html** in a modern browser. No build step,
 ![Two designs subjected to the same pair of lost sites](equal-area.png)
 
 Plan A is the original minimum-cost output. Plan B chooses among the eight minimum layouts by fewest disconnections under 66 horizontal and 60 vertical site pairs, breaking ties by row-major cell numbers. All sites count, even blank ones. A fails on four vertical pairs and B on zero. Restricting the denominator to two printed sites gives 4/38 and 0/36 respectively. Two layouts tie for best. We selected and evaluated B on the same synthetic fixture. A longer scratch can still disconnect both designs.
+
+### One more site changes the result
+
+Click **Extend to 29 + 41 + 53**. Both plans disconnect. The live comparison keeps the original layouts fixed and enumerates all 108 straight three-site scratches on the same synthetic grid. A fails 13 times and B fails 7 times. The original pair counts remain 4 and 0 of 126. Use `python3 scratch.py` to reproduce the three-site counts. The pinned submission ZIP and screenshot predate this extension. The two scratch sets have different denominators. These examples test connectivity only.
 
 Run `python3 pairs.py` for the independent exhaustive comparison. It imports sample.py and reads the original strip from index.html. Run `node check.cjs` for small-grid checks. Expect a few seconds on a laptop. Tested with Python 3.9.6 and Node 24.22.3. The browser and Python versions enumerate the same designs using different connectivity implementations.
 

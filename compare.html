@@ -7,12 +7,12 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{min-width:0}but
 .grid{display:grid;grid-template-columns:repeat(12,1fr);border-inline:6px solid #b2794f;gap:2px;padding-inline:2px;margin:14px 0}.grid span{aspect-ratio:1;display:grid;place-content:center;border-radius:3px;font-size:clamp(11px,1.4vw,17px);font-weight:bold;background:#edeae4}.grid .ink{background:#384648}.grid .extra{background:#83dbbe}.grid .gone{background:#ffc8af;color:#822808;outline:2px solid #b93804;z-index:1}.grid .block{background:#c8c7c1}.grid .open{background:#eaf1ef;outline:1px dashed #b93804}
 strong{color:#05604d}.bad{color:#a63609}.big{font-weight:720;font-size:26px}table{width:100%;text-align:left;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{padding:6px;border-bottom:1px solid #ddd}
 @media(max-width:730px){main{display:block}body{padding:12px}section,article,details{padding:12px}table{font-size:13px}th,td{padding:3px}}
-</style>
+nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline:3px solid #ad420d;outline-offset:2px}</style>
 <header><b>▥　InkBridge　 /　 Fixed-strip experiment</b><a href="index.html">Edit a film →</a></header>
 <h1>Same printed area. Different weak spots.</h1>
-<p>A printer can add three cells to a worn strip. Both plans survive every single loss. What if a scratch crosses two neighboring cells?</p>
+<p>A printer can add three cells to a worn strip. Both plans survive every single loss. Does a design that survives every two-site scratch also survive three?</p>
 <section>
-<nav><button id="hit" class="primary">Remove cells 29 + 41</button><button id="clear">Restore both</button><select id="pair" aria-label="Pair of sites"></select></nav>
+<nav><button id="hit" class="primary">Remove cells 29 + 41</button><button id="long">Extend to 29 + 41 + 53</button><button id="clear">Restore both</button><select id="pair" aria-label="Straight scratch, two or three sites"></select></nav>
 <p id="note" role="status"></p>
 <small>Dark = printed　 + = extra ink　 × = blocked　 − = removed　 Dashed = hit on a blank or blocked site</small>
 </section>
@@ -20,6 +20,10 @@ strong{color:#05604d}.bad{color:#a63609}.big{font-weight:720;font-size:26px}tabl
 <article><h2>A　Minimum area</h2><small id="aInfo"></small><div id="a" class="grid"></div><div class="row"><strong class="big" id="aState"></strong><span id="aCount"></span></div></article>
 <article><h2>B　Minimum area + pair screen</h2><small id="bInfo"></small><div id="b" class="grid"></div><div class="row"><strong class="big" id="bState"></strong><span id="bCount"></span></div></article>
 </main>
+<section><h2>Where the advantage ends</h2>
+<p id="longSummary"></p>
+<p>Compare 29 + 41 with 29 + 41 + 53. Site 41 is blank in B, but the longer scratch reaches its added cell 53. Losing 29 and 53 cuts both routes.</p>
+<small>Both layouts stay fixed. Each scratch covers consecutive sites in one row or column. A hit on a blank site removes no ink. Counts describe this grid, not failure probabilities or measured durability.</small></section>
 <section><h2>Which patches work best together?</h2><p id="summary"></p>
 <details><summary>Inspect all minimum layouts</summary>
 <table><thead><tr><th>Added cells</th><th>Single losses survived</th><th>Pair failures</th><th>Both printed, failures / pairs</th></tr></thead><tbody id="body"></tbody></table></details>
@@ -51,8 +55,20 @@ for(const r of candidates){
 $('summary').textContent=candidates.length+' three-cell layouts survive every single loss. '+candidates.filter(x=>!x.failures.length).length+' also survive all '+pairs.length+' adjacent pairs. B uses the first such layout in cell-number order.'
 $('pair').add(new Option('No damage',''))
 pairs.forEach(([x,y],i)=>$('pair').add(new Option('Sites '+x+' + '+y+(y===x+1?' · horizontal':' · vertical'),i)))
+// Freeze both layouts before testing the longer, straight scratches.
+const triples=cells.flatMap((_,i)=>[...(i%12<10?[[i,i+1,i+2]]:[]),...(i<48?[[i,i+12,i+24]]:[])])
+const marks=[...pairs,...triples]
+const group=document.createElement('optgroup')
+group.label='Three consecutive sites'
+triples.forEach((sites,i)=>group.append(new Option('Sites '+sites.join(' + ')+(sites[1]-sites[0]===1?' · horizontal':' · vertical'),pairs.length+i)))
+$('pair').append(group)
+function countLong(plan){
+ return triples.filter(sites=>!m.crossing(new Set([...plan.ink].filter(x=>!sites.includes(x))))).length
+}
+const longer={a:countLong(A),b:countLong(B)}
+$('longSummary').textContent='Three sites in a line: A disconnects in '+longer.a+' of '+triples.length+' cases, B in '+longer.b+'. These 60 horizontal and 48 vertical scratches were not used to choose B.'
 function render(){
- const hit=$('pair').value===''?[]:pairs[+$('pair').value]
+ const hit=$('pair').value===''?[]:marks[+$('pair').value]
  const states=[]
  for(const [key,r] of [['a',A],['b',B]]){
   const left=new Set(r.ink)
@@ -67,13 +83,14 @@ function render(){
   const intact=m.crossing(left)
   states.push(intact?'connected':'disconnected')
   $(key+'Info').textContent='Added '+r.add.join(', ')+' · '+r.ink.size+' printed cells before damage'
-  $(key+'Count').textContent=r.failures.length+' / '+pairs.length+' pair failures'
+  $(key+'Count').textContent=hit.length===3?longer[key]+' / '+triples.length+' three-site failures':r.failures.length+' / '+pairs.length+' pair failures'
   $(key+'State').textContent=intact?'Connected':'Disconnected'
   $(key+'State').className=intact?'big':'big bad'
  }
  $('note').textContent=(hit.length?'Sites '+hit.join(' + '):'Undamaged')+' · A '+states[0]+' · B '+states[1]+'. Cell IDs run 0–71, left to right from the top.'
 }
 $('hit').onclick=()=>{$('pair').value=pairs.findIndex(([x,y])=>x===29&&y===41);render()}
+$('long').onclick=()=>{$('pair').value=marks.findIndex(s=>s[0]===29&&s[2]===53);render()}
 $('clear').onclick=()=>{$('pair').value='';render()}
 $('pair').onchange=render;$('hit').click()
 </script></html>
