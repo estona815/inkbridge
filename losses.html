@@ -28,6 +28,19 @@ article .bar div{height:100%;background:#126353}
 article .units{font-size:14px;font-variant-numeric:tabular-nums}
 #network{border-left:5px solid #0b695a;background:#eef8f4}
 #network summary{cursor:pointer;font-weight:650}
+#targets{border-top:4px solid #08664e}
+#targets label{display:block;font-weight:650}
+#targets select{display:block;margin:6px 0 12px}
+#threshold{width:100%;min-height:36px;accent-color:#08664e;margin:0}
+#outcomes{display:grid;gap:12px;margin:16px 0}
+#outcomes>div{border-left:3px solid #abbfb5;padding-left:10px}
+#outcomes .top{border-color:#08664e}
+#outcomes .scale{background:#e2ebe7;height:9px;margin:5px 0;border-radius:4px;overflow:hidden}
+#outcomes .scale div{height:100%;background:#406664}
+#outcomes .top .scale div{background:#0b765b}
+#outcomes span{font-variant-numeric:tabular-nums}
+#leader{font-weight:700}
+@media(min-width:880px){#outcomes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <header><b>INKBRIDGE / 03</b><a href="diagonal.html">Return to diagonal tests</a></header>
 <main><h1>Can two losses do more than three?</h1>
@@ -45,6 +58,17 @@ article .units{font-size:14px;font-variant-numeric:tabular-nums}
 <p>Of 703 shared pairs, 501 keep all three layouts connected. Among those 501, 54 + 59 gives the widest spread in retained percentage. This example was selected after testing. These are dimensionless model values. We have no measurements of film thickness, junctions or contact resistance.</p></details></section>
 <div class="cards" id="cards"></div>
 <p><small>Green dots trace a crossing. Orange numbers mark removed sites. Blue outlines show the two additions to C. × marks an unavailable site.</small></p>
+<section id="targets"><h2>What counts as a usable crossing?</h2>
+<p>Choose a minimum conductance and compare the same 703 pairs. Try 50%, then 60%. Does the same repair lead both times?</p>
+<label for="scale">Reference for 100%</label>
+<select id="scale"><option value="own">Each layout before damage</option><option value="best">Best intact layout for all three</option></select>
+<label for="threshold">Minimum retained · <span id="level"></span></label>
+<input type="range" id="threshold" min="1" max="100" value="50" step="1">
+<div id="leader" role="status"></div>
+<div id="outcomes"></div>
+<p id="example"></p>
+<small>The bars above the controls always use each layout’s own baseline. Below the controls, a pair passes at or above the selected cutoff, using unrounded results with a tolerance of 10⁻⁹ percentage points. These are hypothetical targets for one grid. No physical acceptance limit is implied.</small>
+</section>
 <section><h2>Why compare 703 pairs?</h2>
 <p>Each layout has 40 printed sites. We choose two from the 38 printed sites shared by all three, including adjacent pairs. That keeps the damage identical. These counts describe a fixed grid. They do not estimate failure rates or electrical resistance.</p>
 <p>Try <b>2 + 57</b>. The layout with the fewest failures overall breaks. Try <b>29 + 60</b> and only that layout connects. Which pair is more relevant to your design?</p>
@@ -134,7 +158,36 @@ const cards=repairs.map(add=>{
  return {add,filmSet,card,intact:network(filmSet,[])}
 })
 const buttons=[...document.querySelectorAll('button')]
+// All 703 trials are independent. Cache the raw conductances, not rounded percentages.
+const bestG=Math.max(...cards.map(c=>c.intact))
+const samples=cards.map(c=>hits.map(hit=>network(c.filmSet,hit)))
+function compareTargets(){
+ const limit=Number($('threshold').value)
+ const same=$('scale').value==='best'
+ const pos=menu.selectedIndex
+ const names=cards.map(c=>'C + '+c.add.join(' + '))
+ const rows=cards.map((c,i)=>{
+  const ref=same?bestG:c.intact
+  const ok=g=>100*g/ref+1e-9>=limit
+  return {ref,n:samples[i].filter(ok).length,pass:ok(samples[i][pos])}
+ })
+ const largest=Math.max(...rows.map(r=>r.n))
+ const leaders=names.filter((_,i)=>rows[i].n===largest)
+ $('level').textContent=limit+'%'
+ $('threshold').setAttribute('aria-valuetext',limit+' percent')
+ $('leader').textContent=(leaders.length===1?'Most passes · ':'Tied · ')+leaders.join(' / ')+' · '+largest+' of '+hits.length
+ $('outcomes').replaceChildren(...rows.map((r,i)=>{
+  const line=document.createElement('div')
+  if(r.n===largest)line.className='top'
+  line.innerHTML='<b>'+names[i]+'</b><div class="scale" aria-hidden="true"><div style="width:'+100*r.n/hits.length+'%"></div></div><span>'+r.n+' / '+hits.length+' pairs pass<br>Target G ≥ '+(limit*r.ref/100).toFixed(6)+'</span>'
+  return line
+ }))
+ $('example').textContent='Selected loss '+hits[pos].join(' + ')+' · '+rows.map((r,i)=>names[i]+(r.pass?' passes':' falls short')).join(' · ')+'.'
+}
+$('scale').onchange=compareTargets
+$('threshold').oninput=compareTargets
 function draw(){
+ compareTargets()
  const hit=hits[menu.selectedIndex]
  const survivors=[]
  for(const {add,filmSet,card,intact} of cards){
