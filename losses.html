@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkBridge · Two independent losses</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:clamp(14px,3vw,38px);font:16px/1.5 system-ui;color:#183c3d;background:#f6f4ef}
+a{color:#175959;font-weight:650}h1{font-size:clamp(30px,4vw,47px);line-height:1.12;letter-spacing:-.045em;margin:22px 0 12px}
+h2,p{margin:6px 0 12px}h2{font-size:20px}header,.line,.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}header,.line{justify-content:space-between}
+header{border-bottom:1px solid #b4c1bd;padding-bottom:14px}header b{letter-spacing:.06em}
+article,section{border:1px solid #d1d9d4;background:white;padding:clamp(12px,2vw,20px);border-radius:16px;min-width:0}
+section{margin:14px 0}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+button,select{font:inherit;padding:8px 12px;max-width:100%;min-height:44px;border-radius:8px;background:white;color:inherit;cursor:pointer;border:1px solid #688786}
+button[aria-pressed=true]{background:#163f40;color:white}button:hover{border-color:#a34317}
+:focus-visible{outline:3px solid #b44718;outline-offset:3px}
+.grid{margin:16px 0;display:grid;grid-template-columns:repeat(12,1fr);gap:2px;border-inline:5px solid #bb8542;padding-inline:2px}
+.grid span{background:#eceae4;display:grid;place-items:center;aspect-ratio:1;border-radius:2px;font:bold clamp(10px,1.35vw,16px)/1 system-ui}
+.grid .ink{background:#35484b;color:white}.grid .route{background:#89e4bf;color:#124a39}.grid .cut{background:#ffc3a5;color:#912c04;outline:2px solid #b23a08}
+.grid .patch{box-shadow:inset 0 0 0 2px #4471be}.grid .blank{outline:1px dashed #b23a08}
+strong{font-size:21px;color:#08664e}.broken{color:#ab3b0d}small{font-size:14px}
+#result{margin:14px 0 0;font-weight:650}#repairs{margin-top:8px}details{margin-top:12px}summary{cursor:pointer;font-weight:650}
+@media(max-width:740px){.cards{grid-template-columns:1fr}button,select{font-size:14px}}
+
+@media(min-width:880px){.cards{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:879px){.cards{grid-template-columns:1fr}}
+.grid span{font-size:11px}
+</style>
+<header><b>INKBRIDGE / 03</b><a href="diagonal.html">Return to diagonal tests</a></header>
+<main><h1>Can two losses do more than three?</h1>
+<p>All three repairs keep a crossing under each of 188 straight three-site cuts. Now remove two sites anywhere on the strip. Each trial starts with a fresh copy.</p>
+<section><h2>Apply the same two losses</h2>
+<div class="controls"><button>2 + 57</button><button>29 + 60</button><button>2 + 60</button>
+<select id="menu" aria-label="Choose two of the 38 shared sites"></select></div>
+<p role="status" id="result"></p></section>
+<div class="cards" id="cards"></div>
+<p><small>Green dots trace a crossing. Orange numbers mark removed sites. Blue outlines show the two additions to C. × marks an unavailable site.</small></p>
+<section><h2>Why compare 703 pairs?</h2>
+<p>Each layout has 40 printed sites. We choose two from the 38 printed sites shared by all three, including adjacent pairs. That keeps the damage identical. These counts describe a fixed grid. They do not estimate failure rates or electrical resistance.</p>
+<p>Try <b>2 + 57</b>. The layout with the fewest failures overall breaks. Try <b>29 + 60</b> and only that layout connects. Which pair is more relevant to your design?</p>
+<details><summary>Where did the three designs come from?</summary>
+<p>The original 34 printed sites stay fixed. No choice of five or fewer new sites survives every straight triple. Exactly three six-site additions work. They all include sites 60, 64, 65 and 66, the four additions that form C. The Python search in the download tests the original grid without requiring C.</p>
+<p>Numbering starts at zero in the top left, increasing across each row of twelve. Only side neighbors connect. Straight cuts include horizontal, vertical and both diagonal directions. Different directions span different physical distances.</p></details></section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const film=['..###...#...','###.##..####','..X..####.X.','#####..##...','...X..#..###','.###...###..'].join('')
+const ids=Array.from({length:72},(_,i)=>i)
+const C=new Set([...ids.filter(i=>film[i]==='#'),60,64,65,66])
+const free=ids.filter(i=>film[i]==='.'&&!C.has(i))
+const diag=[],axes=[]
+for(const i of ids){
+ if(i%12<10)axes.push([i,i+1,i+2])
+ if(i<48){
+  axes.push([i,i+12,i+24])
+  if(i%12<10)diag.push([i,i+13,i+26])
+  if(i%12>1)diag.push([i,i+11,i+22])
+ }
+}
+function path(ink,hit){
+ const parent=new Map(),queue=[]
+ function visit(i,from){
+  if(ink.has(i)&&!hit.includes(i)&&!parent.has(i)){parent.set(i,from);queue.push(i)}
+ }
+ for(let i=0;i<72;i+=12)visit(i,null)
+ for(const i of queue){
+  if(i%12===11){
+   const result=[]
+   for(let j=i;j!==null;j=parent.get(j))result.push(j)
+   return result
+  }
+  if(i%12)visit(i-1,i)
+  visit(i+1,i);visit(i-12,i);visit(i+12,i)
+ }
+ return []
+}
+const failures=(ink,marks)=>marks.filter(t=>!path(ink,t).length)
+const broken=failures(C,diag)
+const works=add=>!failures(new Set([...C,...add]),broken).length
+const singles=free.filter(i=>works([i]))
+const pairs=free.flatMap((i,k)=>free.slice(k+1).map(j=>[i,j]))
+const repairs=pairs.filter(works)
+if(failures(C,axes).length||singles.length||!repairs.length||repairs.some(r=>failures(new Set([...C,...r]),axes.concat(diag)).length))throw Error('Check fixture')
+
+const shared=[...C].sort((a,b)=>a-b)
+const hits=shared.flatMap((a,i)=>shared.slice(i+1).map(b=>[a,b]))
+const menu=$('menu')
+hits.forEach((t,i)=>menu.add(new Option(t.join(' + '),i)))
+const cards=repairs.map(add=>{
+ const filmSet=new Set([...C,...add])
+ const card=document.createElement('article')
+ const count=failures(filmSet,hits).length
+ card.innerHTML='<h2>C + '+add.join(' + ')+'</h2><small>'+count+' failures / '+hits.length+' pairs</small><div class="grid" aria-hidden="true"></div><strong></strong>'
+ $('cards').append(card)
+ return {add,filmSet,card}
+})
+const buttons=[...document.querySelectorAll('button')]
+function draw(){
+ const hit=hits[menu.selectedIndex]
+ const survivors=[]
+ for(const {add,filmSet,card} of cards){
+  const route=path(filmSet,hit)
+  if(route.length)survivors.push(add.join(' + '))
+  const label=card.querySelector('strong')
+  label.textContent=route.length?'Connected':'Disconnected'
+  label.className=route.length?'':'broken'
+  card.querySelector('.grid').replaceChildren(...ids.map(i=>{
+   const cell=document.createElement('span')
+   cell.title='Site '+i
+   cell.className=(hit.includes(i)?'cut':route.includes(i)?'route':filmSet.has(i)?'ink':'')+(add.includes(i)?' patch':'')
+   cell.textContent=hit.includes(i)?i:route.includes(i)?'•':film[i]==='X'?'×':''
+   return cell
+  }))
+ }
+ $('result').textContent='Removed '+hit.join(' + ')+'. '+(survivors.length?'Still connected with '+survivors.join(' or ')+'.':'All three disconnect.')
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===hit.join(' + '))))
+}
+buttons.forEach(b=>b.onclick=()=>{menu.selectedIndex=hits.findIndex(t=>t.join(' + ')===b.textContent);draw()})
+menu.onchange=draw
+buttons[0].click()
+</script></html>
