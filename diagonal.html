@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkBridge · Diagonal damage test</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:clamp(14px,3vw,38px);font:16px/1.5 system-ui;color:#183c3d;background:#f6f4ef}
+a{color:#175959;font-weight:650}h1{font-size:clamp(30px,4vw,47px);line-height:1.12;letter-spacing:-.045em;margin:22px 0 12px}
+h2,p{margin:6px 0 12px}h2{font-size:20px}header,.line,.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}header,.line{justify-content:space-between}
+header{border-bottom:1px solid #b4c1bd;padding-bottom:14px}header b{letter-spacing:.06em}
+article,section{border:1px solid #d1d9d4;background:white;padding:clamp(12px,2vw,20px);border-radius:16px;min-width:0}
+section{margin:14px 0}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+button,select{font:inherit;padding:8px 12px;max-width:100%;min-height:44px;border-radius:8px;background:white;color:inherit;cursor:pointer;border:1px solid #688786}
+button[aria-pressed=true]{background:#163f40;color:white}button:hover{border-color:#a34317}
+:focus-visible{outline:3px solid #b44718;outline-offset:3px}
+.grid{margin:16px 0;display:grid;grid-template-columns:repeat(12,1fr);gap:2px;border-inline:5px solid #bb8542;padding-inline:2px}
+.grid span{background:#eceae4;display:grid;place-items:center;aspect-ratio:1;border-radius:2px;font:bold clamp(10px,1.35vw,16px)/1 system-ui}
+.grid .ink{background:#35484b;color:white}.grid .route{background:#89e4bf;color:#124a39}.grid .cut{background:#ffc3a5;color:#912c04;outline:2px solid #b23a08}
+.grid .patch{box-shadow:inset 0 0 0 2px #4471be}.grid .blank{outline:1px dashed #b23a08}
+strong{font-size:21px;color:#08664e}.broken{color:#ab3b0d}small{font-size:14px}
+#result{margin:14px 0 0;font-weight:650}#repairs{margin-top:8px}details{margin-top:12px}summary{cursor:pointer;font-weight:650}
+@media(max-width:740px){.cards{grid-template-columns:1fr}button,select{font-size:14px}}
+</style>
+<header><b>INKBRIDGE / 02</b><a href="compare.html">Back to A, B and C</a></header>
+<main><h1>What if the scratch runs diagonally?</h1>
+<p>Design C survives 108 horizontal and vertical tests. Two of 80 diagonal patterns still break it. Try the two failures, then compare repairs that keep all 38 printed cells.</p>
+<section><h2>Choose the same damage for both strips</h2>
+<div class="controls"><button id="one">31 + 44 + 57</button><button id="two">32 + 45 + 58</button><select id="damage" aria-label="All diagonal patterns"></select></div>
+<p id="result" role="status"></p></section>
+<div class="cards">
+<article><h2>C · Original layout</h2><small>38 printed cells</small><div id="base" class="grid" aria-hidden="true"></div><div class="line"><strong id="before"></strong><span id="baseCount"></span></div></article>
+<article><h2>Repair · Two more cells</h2><small>40 printed cells</small><div id="fixed" class="grid" aria-hidden="true"></div><div class="line"><strong id="after"></strong><span id="fixCount"></span></div></article>
+</div>
+<p><small>Dark = printed · Green dots = one crossing · Blue outline = added cell · Minus = removed ink · Dashed = hit without ink · × = unavailable</small></p>
+<section><h2>Which two cells would you add?</h2>
+<div class="controls" id="repairs"></div><p id="proof"></p>
+<details><summary>How the test works</summary>
+<p>IDs run 0–71 from the top left, one row at a time. Only side neighbors conduct. Every test starts fresh. The orange diagonal removes up to three printed sites, not the cells between them. A green path joins ideal contacts at the edges.</p>
+<p>Three diagonal sites span a longer distance than three sites in one row. This compares discrete damage patterns, not scratches of equal physical length. The count is not a failure probability. This fixed grid does not estimate resistance, ink volume or lifetime.</p>
+<p>Adding sites cannot break a surviving path. That lets the search check new additions against just the original failures. Each offered repair is then checked against all 188 triples. The minimum applies to adding to C only. Analysis and code assisted by OpenAI Codex.</p></details></section></main>
+<script>
+const $=id=>document.getElementById(id)
+const film=['..###...#...','###.##..####','..X..####.X.','#####..##...','...X..#..###','.###...###..'].join('')
+const ids=Array.from({length:72},(_,i)=>i)
+const C=new Set([...ids.filter(i=>film[i]==='#'),60,64,65,66])
+const free=ids.filter(i=>film[i]==='.'&&!C.has(i))
+const diag=[],axes=[]
+for(const i of ids){
+ if(i%12<10)axes.push([i,i+1,i+2])
+ if(i<48){
+  axes.push([i,i+12,i+24])
+  if(i%12<10)diag.push([i,i+13,i+26])
+  if(i%12>1)diag.push([i,i+11,i+22])
+ }
+}
+function path(ink,hit){
+ const parent=new Map(),queue=[]
+ function visit(i,from){
+  if(ink.has(i)&&!hit.includes(i)&&!parent.has(i)){parent.set(i,from);queue.push(i)}
+ }
+ for(let i=0;i<72;i+=12)visit(i,null)
+ for(const i of queue){
+  if(i%12===11){
+   const result=[]
+   for(let j=i;j!==null;j=parent.get(j))result.push(j)
+   return result
+  }
+  if(i%12)visit(i-1,i)
+  visit(i+1,i);visit(i-12,i);visit(i+12,i)
+ }
+ return []
+}
+const failures=(ink,marks)=>marks.filter(t=>!path(ink,t).length)
+const broken=failures(C,diag)
+const works=add=>!failures(new Set([...C,...add]),broken).length
+const singles=free.filter(i=>works([i]))
+const pairs=free.flatMap((i,k)=>free.slice(k+1).map(j=>[i,j]))
+const repairs=pairs.filter(works)
+if(failures(C,axes).length||singles.length||!repairs.length||repairs.some(r=>failures(new Set([...C,...r]),axes.concat(diag)).length))throw Error('Check fixture')
+const menu=$('damage')
+diag.forEach((t,k)=>menu.add(new Option(t.join(' + ')+(broken.includes(t)?' · breaks C':''),k)))
+let selected=0
+function render(){
+ const hit=diag[menu.selectedIndex],add=repairs[selected],fixed=new Set([...C,...add])
+ function draw(id,ink){
+  const route=path(ink,hit)
+  $(id).replaceChildren(...ids.map(i=>{
+   const s=document.createElement('span'),cut=hit.includes(i),on=ink.has(i),seen=route.includes(i)
+   s.className=(cut?(on?'cut':'blank'):seen?'route':on?'ink':'')+(id==='fixed'&&add.includes(i)?' patch':'')
+   s.textContent=cut?(on?'−':''):seen?'•':film[i]==='X'?'×':''
+   s.title='Site '+i;return s
+  }))
+  const out=$(id==='base'?'before':'after')
+  out.textContent=route.length?'Connected':'Disconnected'
+  out.className=route.length?'':'broken'
+  return out.textContent.toLowerCase()
+ }
+ const before=draw('base',C),after=draw('fixed',fixed)
+ $('result').textContent='Sites '+hit.join(' + ')+' · C '+before+' · With '+add.join(' + ')+', '+after
+ $('baseCount').textContent=broken.length+' / '+diag.length+' failures'
+ $('fixCount').textContent=failures(fixed,diag).length+' / '+diag.length+' failures'
+ for(const [k,id] of ['one','two'].entries())$(id).setAttribute('aria-pressed',String(broken[k]===hit))
+ Array.from($('repairs').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===selected)))
+}
+$('proof').textContent='None of the '+free.length+' single additions protects C against both failures. Only '+repairs.length+' of '+pairs.length+' pairs do. Each keeps a crossing in all 108 axis-aligned and 80 diagonal tests.'
+repairs.forEach((r,k)=>{const b=document.createElement('button');b.textContent='Add '+r.join(' + ');b.onclick=()=>{selected=k;render()};$('repairs').append(b)})
+for(const [k,id] of ['one','two'].entries())$(id).onclick=()=>{menu.selectedIndex=diag.indexOf(broken[k]);render()}
+menu.onchange=render;$('one').click()
+</script></html>
