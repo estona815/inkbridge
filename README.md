@@ -22,6 +22,20 @@ Open index.html next to flow.js. The browser runs locally with no install, telem
 
 ![Initial critical cells](before.png)
 
+## Choose the scratch length before printing
+
+Try **Extend to 29 + 41 + 53** and scroll to C. A and B fail this test. C adds sites 60, 64, 65 and 66 to the initial 34. All 108 straight triples pass. Adding one more cell to A or B cannot produce C. The order of design decisions matters here.
+
+Run `python3 area.py` with Python 3.9+ and assertions enabled. The search starts from the original strip, then separately from A and B with their added sites locked. For each disconnected scratch, any repair must print at least one site on the boundary reachable from the left contact. The solver branches on all such sites for one failed scratch at a time, increasing the allowed area until it finds a solution. A separate exhaustive check rejects every smaller budget by direct flood fill.
+
+| Starting strip | Further sites in one minimum repair | Total printed | Smaller layouts rejected |
+|---|---|---:|---:|
+| Original | 60, 64, 65, 66 | 38 | 7,176 |
+| A | 60, 64, 65, 66 | 41 | 5,489 |
+| B | 18, 19, 60, 64 | 41 | 5,489 |
+
+Each short straight scratch fits inside a triple. Passing every triple thus covers shorter straight marks by monotonicity. The same 108 marks were used for design and evaluation. No material savings, defect frequencies or performance on other strips can be inferred. The pinned two-site Devpost archive remains unchanged.
+
 ## One connection can hide sixteen weak spots
 
 The worn strip connects both contacts, but losing any one of 16 critical cells disconnects it. Select **Show reinforcement**. Three additions preserve a crossing through all 37 single removals. The trial removes one cell and restores it before testing the next.

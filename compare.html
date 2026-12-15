@@ -24,6 +24,12 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <p id="longSummary"></p>
 <p>Compare 29 + 41 with 29 + 41 + 53. Site 41 is blank in B, but the longer scratch reaches its added cell 53. Losing 29 and 53 cuts both routes.</p>
 <small>Both layouts stay fixed. Each scratch covers consecutive sites in one row or column. A hit on a blank site removes no ink. Counts describe this grid, not failure probabilities or measured durability.</small></section>
+<main>
+<article style="background:#edf4ef"><h2>C　Design for a longer scratch</h2><small id="cInfo"></small><div id="c" class="grid"></div><div class="row"><strong class="big" id="cState"></strong><span id="cCount"></span></div></article>
+<section><h2>What does one more cell buy?</h2>
+<p>Start again from the original 34 sites. C uses four additions in different places. Try the same scratch above. C survives all 108 straight triples.</p>
+<p>Already printed A or B? Keeping those three additions takes four more to pass this test. That means 41 printed sites instead of 38.</p>
+<small>Minimum totals on this strip only. C was designed on these scratches. Curved defects and physical performance are outside this test. See area.py for the exhaustive check.</small></section></main>
 <section><h2>Which patches work best together?</h2><p id="summary"></p>
 <details><summary>Inspect all minimum layouts</summary>
 <table><thead><tr><th>Added cells</th><th>Single losses survived</th><th>Pair failures</th><th>Both printed, failures / pairs</th></tr></thead><tbody id="body"></tbody></table></details>
@@ -65,12 +71,13 @@ $('pair').append(group)
 function countLong(plan){
  return triples.filter(sites=>!m.crossing(new Set([...plan.ink].filter(x=>!sites.includes(x))))).length
 }
-const longer={a:countLong(A),b:countLong(B)}
+const C=measure([60,64,65,66])
+const longer={a:countLong(A),b:countLong(B),c:countLong(C)}
 $('longSummary').textContent='Three sites in a line: A disconnects in '+longer.a+' of '+triples.length+' cases, B in '+longer.b+'. These 60 horizontal and 48 vertical scratches were not used to choose B.'
 function render(){
  const hit=$('pair').value===''?[]:marks[+$('pair').value]
  const states=[]
- for(const [key,r] of [['a',A],['b',B]]){
+ for(const [key,r] of [['a',A],['b',B],['c',C]]){
   const left=new Set(r.ink)
   $(key).replaceChildren()
   cells.forEach((c,i)=>{
@@ -87,7 +94,7 @@ function render(){
   $(key+'State').textContent=intact?'Connected':'Disconnected'
   $(key+'State').className=intact?'big':'big bad'
  }
- $('note').textContent=(hit.length?'Sites '+hit.join(' + '):'Undamaged')+' · A '+states[0]+' · B '+states[1]+'. Cell IDs run 0–71, left to right from the top.'
+ $('note').textContent=(hit.length?'Sites '+hit.join(' + '):'Undamaged')+' · A '+states[0]+' · B '+states[1]+' · C '+states[2]+'. Cell IDs run 0–71, left to right from the top.'
 }
 $('hit').onclick=()=>{$('pair').value=pairs.findIndex(([x,y])=>x===29&&y===41);render()}
 $('long').onclick=()=>{$('pair').value=marks.findIndex(s=>s[0]===29&&s[2]===53);render()}
