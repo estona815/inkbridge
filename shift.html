@@ -7,13 +7,14 @@
 <h1>One misplaced cell. Same repair budget?</h1>
 <p>Move a printed cell into a neighboring blank before choosing the repair. The strip still has 34 printed cells. Can three more protect it against losing any single printed cell?</p>
 <section>
-<label>Move from → to <select id="move"></select></label>
+<label>Move from → to <select id="move" autocomplete="off"></select></label>
 <div><button id="cheaper">Two cells suffice</button> <button id="harder">Three fall short</button> <button id="trade">Compare tied repairs</button></div>
 <div aria-live="polite"><p id="summary"></p></div>
 <div class="small">Dark = original ink · Gold = repair · Dashed = moved from or to · × = unavailable. Sites run from 0 to 71, left to right.</div>
 </section>
 <div id="cards" class="pair"></div>
 <section id="redesign">
+<strong id="selectedMove"></strong>
 <h2>Can we spend less ink by deciding earlier?</h2>
 <p>Keep the 34 shifted sites in both plans. In the first plan, the gold tie-break patch is already printed. In the second plan, only the 34 sites are fixed. Gold shows all additions.</p>
 <div aria-live="polite"><strong id="saving"></strong><div class="pair" id="plans"></div></div>
@@ -86,6 +87,7 @@ function planView(r,layer){
 }
 function display(){
  const r=results[el('move').selectedIndex], [a,b]=r.move
+ el('selectedMove').textContent='Move '+a+' → '+b
  const layer=grid.split('');layer[a]='.';layer[b]='#'
  const model=network(layer.join('').match(/.{12}/g))
  planView(r,layer)
@@ -99,12 +101,26 @@ function display(){
   return '<article><h2>'+(k?'Scratch tie-break':'Minimum-area solver')+'</h2>Added sites: '+patch.join(', ')+'<div class="grid" aria-hidden="true">'+marks+'</div>'+safe+' / '+ink.size+' single losses survived<div class="result">'+fails.length+' / 126 scratches disconnect</div><div class="small">'+(fails.length?'Cuts: '+fails.map(t=>t.join(' + ')).join(', '):'No failing adjacent pairs.')+'</div></article>'
  }).join('')
 }
-function choose(fn){el('move').selectedIndex=results.findIndex(fn);display()}
-el('move').onchange=display
+function commitMove(){
+ const id=results[el('move').selectedIndex].move.join('-')
+ const url=new URL(location.href)
+ if(url.protocol==='https:'||url.protocol==='http:')url.searchParams.set('move',id)
+ try{history.replaceState({...history.state,inkMove:id},'',url.href)}catch(_){}
+ display()
+}
+function choose(fn){el('move').selectedIndex=results.findIndex(fn);commitMove()}
+el('move').onchange=commitMove
 el('cheaper').onclick=()=>choose(r=>r.cost===2)
 el('harder').onclick=()=>choose(r=>r.cost===4)
 el('trade').onclick=()=>choose(r=>r.move[0]===30&&r.move[1]===42)
 el('totals').textContent=[2,3,4].map(n=>results.filter(r=>r.cost===n).length+' moves need '+n+' added cells').join(' · ')+'.'
 el('rank').textContent='Choosing between tied repairs reduces scratch failures in '+results.filter(r=>r.remaining.length<r.fail.length).length+' cases. Even the best minimum-area repair still fails at least one scratch in '+results.filter(r=>r.remaining.length).length+' cases.'
-el('trade').click()
+function restoreMove(){
+ const id=new URL(location.href).searchParams.get('move')||history.state?.inkMove
+ const i=results.findIndex(r=>r.move.join('-')===id)
+ el('move').selectedIndex=i<0?results.findIndex(r=>r.move.join('-')==='30-42'):i
+ display()
+}
+restoreMove()
+for(const name of ['pageshow','popstate'])window.addEventListener(name,()=>setTimeout(restoreMove,0))
 </script></html>
