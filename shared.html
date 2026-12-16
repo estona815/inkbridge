@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkBridge · Why site 55 matters</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:780px;color:#152f41;background:#f6f5ed;font:16px/1.48 system-ui}
+a{color:#105e5b}h1{font: bold clamp(32px,6vw,50px)/1.05 Georgia;letter-spacing:-.03em;margin:24px 0 8px}
+p{margin:10px 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+article{background:white;border:1px solid #d2dedc;padding:14px;border-radius:14px}
+svg{display:block;width:100%;max-height:205px;margin:auto}circle{fill:#16394c}text{fill:white;font:bold 15px system-ui;text-anchor:middle;dominant-baseline:central}
+line{stroke:#476575;stroke-width:7;stroke-linecap:round}.extra{stroke:#cb531b}.added{fill:#0c7666}.gone{fill:#efede5;stroke:#767676;stroke-dasharray:3 3}text.off{fill:#555}
+label{display:block;font-weight:bold}select{border:1px solid #45667a;background:white;font:inherit;font-weight:400;color:inherit;width:100%;border-radius:8px;padding:10px;margin-top:4px}
+#result{background:#143749;color:white;padding:14px;border-radius:10px;margin:16px 0}
+h2{font-size:20px;margin:0 0 8px}#result b{color:#9ce9da}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 4px;border-bottom:1px solid #c8d7d8}th:first-child{text-align:left}summary{font-weight:bold;cursor:pointer}details{margin-top:18px}
+small{display:block;margin:8px 0 16px;color:#405663}
+@media(max-width:520px){.controls{grid-template-columns:1fr}article{padding:9px}table{font-size:14px}}
+</style>
+<a href="current.html">← Try an individual scratch</a>
+<h1>Which site can flip the ranking?</h1>
+<p>Both strips have 37 printed cells. B uses site 55 where the alternative uses 66. Each connects 54 to 67. Only B also connects to 43.</p>
+<div class="grid">
+<article><b>B · site 55</b><svg id="left" viewBox="0 0 160 180" role="img"></svg></article>
+<article><b>Alternative · site 66</b><svg id="right" viewBox="0 0 160 180" role="img"></svg></article>
+</div>
+<small>Local links only. The orange link is unique to B. Dashed circles mark blank or removed sites. For a group of trials we show the switch at site 55 only. Other damage varies.</small>
+<div class="grid controls">
+<label>Damage<select id="cuts"><option value="double">Two separated scratches</option><option value="single">One scratch</option></select></label>
+<label>Keep placements that<select id="filter"><option value="miss55">Miss site 55</option><option value="hit55">Hit site 55</option><option value="shared">Hit only shared ink</option><option value="all">Include all locations</option></select></label>
+</div>
+<div id="result" role="status"></div>
+<table><thead><tr><th>Outcome</th><th>B</th><th>Alternative</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="ties"></p>
+<details open><summary>Why the reversal is possible</summary>
+<p>If 55 survives, rename the alternative’s 66 to 55. Every surviving link in the alternative now has a counterpart in B. B can have extra links. If 55 is removed, the shared cells remain identical and only the alternative can have extra links.</p>
+<p>Adding a conducting link cannot lower current at fixed voltage. This is <a href="https://www.stat.berkeley.edu/~aldous/260-FMIE/Levin-Peres-Wilmer.pdf#page=138">Rayleigh’s monotonicity law</a>. Extra links need not help when their endpoints have the same potential. If both special sites are removed the networks are identical.</p>
+</details>
+<details><summary>Counting the trials</summary>
+<p>Each scratch removes two edge neighbors. Two scratches cannot overlap or touch along an edge. Each trial starts fresh. A shared-ink hit removes only sites printed on both strips. All counts are placements, not probabilities.</p>
+<p>We compare absolute currents at the same voltage with ideal contacts and equal unit conductances. Relative retention has different denominators. Unequal directional conductances could invalidate the link mapping. No printed samples were tested.</p>
+<p>Run <code>python3 -B shared.py</code> from the extracted repository. Exact rational network elimination and a separate connectivity test check each placement. Code, examples and text generated with OpenAI Codex.</p></details>
+<script type="application/json" id="counts">
+{"single": {"all": {"B higher": 118, "equal": 6, "alternative higher": 2}, "shared": {"B higher": 30, "equal": 3}, "miss55": {"B higher": 118, "equal": 4}, "hit55": {"alternative higher": 2, "equal": 2}}, "double": {"all": {"B higher": 3727, "equal": 1220, "alternative higher": 71, "both open": 927, "alternative alone": 80, "B alone": 758}, "shared": {"equal": 146, "B higher": 101, "both open": 124, "B alone": 92}, "miss55": {"B higher": 3727, "equal": 1033, "both open": 842, "B alone": 758}, "hit55": {"alternative higher": 71, "equal": 187, "alternative alone": 80, "both open": 85}}}
+</script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el('counts').textContent)
+function diagram(id,site,hit){
+ const pos={43:[116,30],54:[44,90],55:[116,90],66:[44,150],67:[116,150]}
+ const neighbors=site===55?[43,54,67]:[54,67], active=site!==55||!hit
+ const [x,y]=pos[site], svg=el(id)
+ svg.setAttribute('aria-label',active?'Site '+site+' links to '+neighbors.join(', '):'Site 55 removed. No remaining local links.')
+ svg.innerHTML=(active?neighbors.map(n=>'<line class="'+(n===43?'extra':'')+'" x1="'+x+'" y1="'+y+'" x2="'+pos[n][0]+'" y2="'+pos[n][1]+'"/>').join(''):'')+
+ Object.entries(pos).map(([n,[a,b]])=>{
+ const off=(+n===55||+n===66)&&(+n!==site||!active)
+ return '<circle cx="'+a+'" cy="'+b+'" r="19" class="'+(off?'gone':+n===site?'added':'')+'"/><text class="'+(off?'off':'')+'" x="'+a+'" y="'+b+'">'+n+'</text>'
+ }).join('')
+}
+function draw(){
+ const k=el('filter').value,r=data[el('cuts').value][k]
+ diagram('left',55,k==='hit55');diagram('right',66,false)
+ const higher=[r['B higher']||0,r['alternative higher']||0],only=[r['B alone']||0,r['alternative alone']||0]
+ const total=Object.values(r).reduce((a,b)=>a+b,0), wins=higher.map((v,i)=>v+only[i])
+ el('result').innerHTML='<h2>'+total.toLocaleString('en-US')+' placements</h2>B carries more current in <b>'+wins[0]+'</b>. The alternative carries more in <b>'+wins[1]+'</b>.'
+ el('rows').innerHTML=['Higher while both conduct','Only this strip conducts'].map((label,i)=>'<tr><th>'+label+'</th>'+[higher,only][i].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')
+ el('ties').textContent='Same positive current in '+(r.equal||0)+' placements. Both disconnected in '+(r['both open']||0)+'.'
+}
+el('cuts').onchange=el('filter').onchange=draw
+draw()
+</script></html>
