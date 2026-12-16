@@ -38,6 +38,13 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #duel .track{background:#085eb5;color:white}
 #paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px}
 #paths article{overflow-wrap:anywhere}
+#mix{margin:18px 0 0;padding:14px;border:1px solid #96b7ad;border-radius:10px}
+#mix summary{font-weight:bold;cursor:pointer}
+#mix input{width:100%;display:block;min-height:36px;accent-color:#05604d}
+#mix button{margin:4px 0;white-space:normal}
+#mixLeader{display:block;margin:12px 0}
+#mix table{table-layout:fixed}
+#mix th,#mix td{padding:6px 2px;overflow-wrap:anywhere}
 </style>
 <header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
 <nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
@@ -93,6 +100,17 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <p id="lead" role="status" style="padding:12px;background:#e4f4eb;border-left:4px solid #05604d"></p>
 <table><thead><tr><th scope="col">Added sites</th><th scope="col">One cut</th><th scope="col" id="metric">Two cuts</th></tr></thead><tbody id="ranking"></tbody></table>
 <p id="tradeoff"></p>
+<details id="mix">
+<summary>How often would a second scratch change the choice?</summary>
+<p>Suppose each fresh strip gets either one scratch or two separated scratches. Choose the share with two. Give every location within each test equal weight, including blanks. These are hypothetical frequencies.</p>
+<label for="doubleShare">Strips with two scratches</label>
+<input type="range" min="0" max="100" value="20" step="1" id="doubleShare" autocomplete="off">
+<button id="mix20">20%</button> <button id="cross">Exact tie</button> <button id="mix21">21%</button>
+<div aria-live="polite"><p id="mixChoice"></p><strong id="mixLeader"></strong></div>
+<table><thead><tr><th scope="col">Added sites</th><th scope="col">Weighted failures</th></tr></thead><tbody id="weighted"></tbody></table>
+<p>Each score combines the one-scratch fraction out of 126 and the two-scratch fraction out of 6,783. Each fraction gets its chosen weight. The table above and its direction filters stay separate.</p>
+<small>For 52, 53, 55 versus 41, 53, 55 the trade is one extra single-scratch failure against 215 fewer double-scratch failures. At the tie, (1 − p) / 126 = 215p / 6,783. The slider uses whole percentages. Exact tie uses the fraction instead.</small>
+</details>
 <small>Sites start at 0 at the upper left and run across each row. Ties are shown in site order. The denominators differ across tests. These are counts on one simulated strip, not measured risks.</small>
 </section>
 <section id="duel">
@@ -317,6 +335,32 @@ function rankPatches(){
  }
  $('tradeoff').textContent='Two layouts survive every one-cut test. Under two cuts they disconnect '+ordered.filter(r=>!r.count[0]).map(r=>r.count[1]).sort((a,b)=>a-b).join(' and ')+' times. The best two-cut layout fails once in the one-cut test.'
 }
+// Use integer numerators for ranking, including the exact crossover.
+function mixScores(n,den){
+ const slider=$('doubleShare')
+ const exact=den!==100
+ slider.value=String(Math.round(n*100/den))
+ const label=exact?'323/1,613 (about 20.0248%)':n+'%'
+ slider.setAttribute('aria-valuetext',label+' with two scratches')
+ $('mixChoice').textContent=label+' with two scratches. The rest get one.'
+ const ranked=scores.map(({sites,count})=>({
+  sites,value:(den-n)*count[0]*sizes[1]+n*count[1]*sizes[0]
+ })).sort((a,b)=>a.value-b.value||a.sites.localeCompare(b.sites))
+ const winners=ranked.filter(r=>r.value===ranked[0].value)
+ $('mixLeader').textContent=(winners.length===1?'Lowest score at ':'Tied at ')+winners.map(r=>r.sites).join(' and ')+'.'
+ $('weighted').replaceChildren()
+ for(const r of ranked){
+  const row=$('weighted').insertRow()
+  if(r.value===ranked[0].value)row.style.background='#e4f4eb'
+  row.insertCell().textContent=r.sites
+  row.insertCell().textContent=(100*r.value/(den*sizes[0]*sizes[1])).toFixed(4)+'%'
+ }
+}
+$('doubleShare').oninput=e=>mixScores(Number(e.target.value),100)
+$('mix20').onclick=()=>mixScores(20,100)
+$('mix21').onclick=()=>mixScores(21,100)
+$('cross').onclick=()=>mixScores(323,1613)
+mixScores(20,100)
 $('criterion').onchange=rankPatches
 rankPatches()
 const finalists=[55,66].map(site=>candidates.find(r=>r.add.join(',')==='52,53,'+site))
