@@ -41,8 +41,16 @@ article .units{font-size:14px;font-variant-numeric:tabular-nums}
 #outcomes span{font-variant-numeric:tabular-nums}
 #leader{font-weight:700}
 @media(min-width:880px){#outcomes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0;align-items:stretch}
+#labs>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 4px;border:1px solid #9aada8;border-radius:8px;color:#164e49;font:650 15px/1.35 system-ui;text-align:center;background:white;text-decoration:none}
+#labs [aria-current]{background:#174942;border-color:#174942;color:white}
+#labs a:hover{text-decoration:underline;background:#e6f4ed}
+#labs a:focus-visible{outline:3px solid #ad420d;outline-offset:1px}
+@media(max-width:760px){#labs{grid-template-columns:repeat(2,1fr)}#labs>*{font-size:14px}}
 </style>
-<header><b>INKBRIDGE / 03</b><a href="diagonal.html">Return to diagonal tests</a></header>
+<header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
+<nav id="labs" aria-label="InkBridge experiments"><a href="compare.html">01 · Compare layouts</a><a href="diagonal.html">02 · Diagonal cuts</a><span aria-current="page">03 · Conductance</span><a href="index.html">Edit a film</a></nav>
 <main><h1>Can two losses do more than three?</h1>
 <p>All three repairs keep a crossing under each of 188 straight three-site cuts. Now remove two sites anywhere on the strip. Each trial starts with a fresh copy.</p>
 <section><h2>Apply the same two losses</h2>

@@ -18,8 +18,16 @@ button[aria-pressed=true]{background:#163f40;color:white}button:hover{border-col
 strong{font-size:21px;color:#08664e}.broken{color:#ab3b0d}small{font-size:14px}
 #result{margin:14px 0 0;font-weight:650}#repairs{margin-top:8px}details{margin-top:12px}summary{cursor:pointer;font-weight:650}
 @media(max-width:740px){.cards{grid-template-columns:1fr}button,select{font-size:14px}}
+
+#labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0;align-items:stretch}
+#labs>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 4px;border:1px solid #9aada8;border-radius:8px;color:#164e49;font:650 15px/1.35 system-ui;text-align:center;background:white;text-decoration:none}
+#labs [aria-current]{background:#174942;border-color:#174942;color:white}
+#labs a:hover{text-decoration:underline;background:#e6f4ed}
+#labs a:focus-visible{outline:3px solid #ad420d;outline-offset:1px}
+@media(max-width:760px){#labs{grid-template-columns:repeat(2,1fr)}#labs>*{font-size:14px}}
 </style>
-<header><b>INKBRIDGE / 02</b><a href="compare.html">Back to A, B and C</a></header>
+<header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
+<nav id="labs" aria-label="InkBridge experiments"><a href="compare.html">01 · Compare layouts</a><span aria-current="page">02 · Diagonal cuts</span><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
 <main><h1>What if the scratch runs diagonally?</h1>
 <p>Design C survives 108 horizontal and vertical tests. Two of 80 diagonal patterns still break it. Try the two failures, then compare repairs that keep all 38 printed cells.</p>
 <section><h2>Choose the same damage for both strips</h2>

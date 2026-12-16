@@ -7,8 +7,16 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{min-width:0}but
 .grid{display:grid;grid-template-columns:repeat(12,1fr);border-inline:6px solid #b2794f;gap:2px;padding-inline:2px;margin:14px 0}.grid span{aspect-ratio:1;display:grid;place-content:center;border-radius:3px;font-size:clamp(11px,1.4vw,17px);font-weight:bold;background:#edeae4}.grid .ink{background:#384648}.grid .extra{background:#83dbbe}.grid .gone{background:#ffc8af;color:#822808;outline:2px solid #b93804;z-index:1}.grid .block{background:#c8c7c1}.grid .open{background:#eaf1ef;outline:1px dashed #b93804}
 strong{color:#05604d}.bad{color:#a63609}.big{font-weight:720;font-size:26px}table{width:100%;text-align:left;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{padding:6px;border-bottom:1px solid #ddd}
 @media(max-width:730px){main{display:block}body{padding:12px}section,article,details{padding:12px}table{font-size:13px}th,td{padding:3px}}
-nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline:3px solid #ad420d;outline-offset:2px}</style>
-<header><b>▥　InkBridge　 /　 Fixed-strip experiment</b><a href="index.html">Edit a film →</a></header>
+nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline:3px solid #ad420d;outline-offset:2px}
+#labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0;align-items:stretch}
+#labs>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 4px;border:1px solid #9aada8;border-radius:8px;color:#164e49;font:650 15px/1.35 system-ui;text-align:center;background:white;text-decoration:none}
+#labs [aria-current]{background:#174942;border-color:#174942;color:white}
+#labs a:hover{text-decoration:underline;background:#e6f4ed}
+#labs a:focus-visible{outline:3px solid #ad420d;outline-offset:1px}
+@media(max-width:760px){#labs{grid-template-columns:repeat(2,1fr)}#labs>*{font-size:14px}}
+</style>
+<header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
+<nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
 <h1>Same printed area. Different weak spots.</h1>
 <p>A printer can add three cells to a worn strip. Both plans survive every single loss. Does a design that survives every two-site scratch also survive three?</p>
 <section>

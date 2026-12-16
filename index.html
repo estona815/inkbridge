@@ -23,8 +23,16 @@ button:disabled{cursor:default;opacity:.48}
 #extra{display:block;margin-top:6px;width:100%;font-variant-numeric:tabular-nums}
 #grid .trial{background:#f5cd67;color:#362711;box-shadow:inset 0 0 0 2px #6c510b}
 #grid .trial:focus-visible{outline-offset:1px}
+
+#labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0;align-items:stretch}
+#labs>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 4px;border:1px solid #9aada8;border-radius:8px;color:#164e49;font:650 15px/1.35 system-ui;text-align:center;background:white;text-decoration:none}
+#labs [aria-current]{background:#174942;border-color:#174942;color:white}
+#labs a:hover{text-decoration:underline;background:#e6f4ed}
+#labs a:focus-visible{outline:3px solid #ad420d;outline-offset:1px}
+@media(max-width:760px){#labs{grid-template-columns:repeat(2,1fr)}#labs>*{font-size:14px}}
 </style>
-<header><b>InkBridge</b><span class="label">PRINTED MATERIALS　 /　 VIRTUAL LAB</span></header>
+<header><b>InkBridge</b><small>Editable film · Grid edits stay on this page</small></header>
+<nav id="labs" aria-label="InkBridge experiments"><a href="compare.html">01 · Compare layouts</a><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><span aria-current="page">Edit a film</span></nav>
 <main>
 <h1>Where would one defect break the film?</h1>
 <p>Find vulnerable cells, then add the fewest printed cells needed to survive any single loss between two contacts.</p>
