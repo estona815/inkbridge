@@ -33,6 +33,11 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #paired button:focus-visible,#caseNumber:focus-visible{outline:3px solid #ad420d;outline-offset:2px}
 #caseNumber{display:block;width:100%;margin:12px 0;accent-color:#174942}
 #caseInfo{font-weight:650}
+#duel select,#duel input{display:block;width:100%;margin:10px 0}
+#duel input{accent-color:#05604d;min-height:32px}
+#duel .track{background:#085eb5;color:white}
+#paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px}
+#paths article{overflow-wrap:anywhere}
 </style>
 <header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
 <nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
@@ -89,6 +94,15 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <table><thead><tr><th scope="col">Added sites</th><th scope="col">One cut</th><th scope="col" id="metric">Two cuts</th></tr></thead><tbody id="ranking"></tbody></table>
 <p id="tradeoff"></p>
 <small>Sites start at 0 at the upper left and run across each row. Ties are shown in site order. The denominators differ across tests. These are counts on one simulated strip, not measured risks.</small>
+</section>
+<section id="duel">
+<h2>Does moving one cell always help?</h2>
+<p>Keep sites 52 and 53. Compare the two patches that survive every single scratch. Below, both face the same two cuts. This replay uses all 6,783 pairs regardless of the ranking filter.</p>
+<p id="balance"></p>
+<label>Show cases where<select id="outcome" autocomplete="off"></select></label>
+<label>Choose a pair of scratches<input id="examplePair" type="range" min="1" value="1" autocomplete="off"></label>
+<div aria-live="polite"><strong id="damage"></strong><div id="paths"></div></div>
+<small>Blue dots trace one surviving path from left to right. Plus marks show the patch, minus marks show lost ink and dashed cells show cuts through blank sites. Site numbers start at 0.</small>
 </section>
 <section><h2>Which patches work best together?</h2><p id="summary"></p>
 <details><summary>Inspect all minimum layouts</summary>
@@ -305,4 +319,61 @@ function rankPatches(){
 }
 $('criterion').onchange=rankPatches
 rankPatches()
+const finalists=[55,66].map(site=>candidates.find(r=>r.add.join(',')==='52,53,'+site))
+const buckets=[[],[],[],[]]
+for(const {hits} of cuts){
+ const [x,y]=finalists.map(r=>m.crossing(new Set([...r.ink].filter(i=>!hits.includes(i)))))
+ buckets[Number(!x)+2*Number(!y)].push(hits)
+}
+for(const k of [1,2,0,3]){
+ const name=['Both connect','Only 55 breaks','Only 66 breaks','Both break'][k]
+ $('outcome').add(new Option(name+' · '+buckets[k].length,k))
+}
+$('balance').textContent='Site 55 breaks alone in '+buckets[1].length+' cases. Site 66 breaks alone in '+buckets[2].length+'. The difference explains the '+(buckets[2].length-buckets[1].length)+' fewer failures with site 55.'
+function tracePath(ink){
+ const queue=[...ink].filter(i=>i%12===0)
+ const parent=new Map(queue.map(i=>[i,null]))
+ for(const i of queue){
+  if(i%12===11){
+   const path=[]
+   for(let v=i;v!==null;v=parent.get(v))path.push(v)
+   return path.reverse()
+  }
+  for(const j of [i-12,i+12,i-1,i+1]){
+   if(ink.has(j)&&!parent.has(j)&&Math.abs(i%12-j%12)<=1){
+    parent.set(j,i);queue.push(j)
+   }
+  }
+ }
+ return []
+}
+function showPaths(){
+ const slider=$('examplePair'),group=buckets[+$('outcome').value],hits=group[+slider.value-1]
+ $('damage').textContent='Case '+slider.value+' of '+group.length+' · Cuts '+hits.slice(0,2).join(' + ')+' and '+hits.slice(2).join(' + ')
+ $('paths').replaceChildren()
+ for(const r of finalists){
+  const path=tracePath(new Set([...r.ink].filter(i=>!hits.includes(i))))
+  const card=document.createElement('article'),title=document.createElement('h3'),grid=document.createElement('div'),info=document.createElement('small')
+  title.textContent='Site '+r.add[2]+' · '+(path.length?'Connected':'Disconnected')
+  if(!path.length)title.className='bad'
+  grid.className='grid';grid.setAttribute('aria-hidden','true')
+  cells.forEach((c,i)=>{
+   const v=document.createElement('span')
+   v.className=hits.includes(i)?(r.ink.has(i)?'gone':'open'):r.add.includes(i)?'extra':c==='#'?'ink':c==='X'?'block':''
+   v.textContent=({gone:'−',extra:'+',block:'×',open:'·'})[v.className]||''
+   if(path.includes(i)){v.classList.add('track');if(!v.textContent)v.textContent='•'}
+   v.title='Site '+i;grid.append(v)
+  })
+  info.textContent=path.length?'Path: '+path.join(' → '):'No continuous path remains.'
+  card.append(title,grid,info);$('paths').append(card)
+ }
+}
+$('outcome').onchange=()=>{
+ const slider=$('examplePair')
+ slider.max=buckets[+$('outcome').value].length
+ slider.value=1
+ showPaths()
+}
+$('examplePair').oninput=showPaths
+$('outcome').onchange()
 </script></html>
