@@ -2,15 +2,15 @@
 <title>InkBridge · Scratch comparison</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.5 system-ui;margin:0 auto;padding:22px 16px;max-width:890px;background:#f4f5ef;color:#172f32}a{color:#005d56}header,.tools,.key{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header{justify-content:space-between}h1{font-size:clamp(27px,5vw,42px);letter-spacing:-.04em;line-height:1.1;margin:24px 0 10px}p{margin:10px 0 16px}button,select{font:inherit;border:1px solid #8ca49f;background:white;color:inherit;min-height:44px;border-radius:9px;padding:8px 11px;max-width:100%}button{cursor:pointer}button[aria-pressed=true]{color:white;background:#153939}label{display:block}input{width:19px;height:19px;vertical-align:middle}main{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}article,details{background:white;padding:16px;border-radius:14px;border:1px solid #d8dfda}section{padding:12px 0}h2{font-size:17px;margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}.grid span{display:grid;place-items:center;aspect-ratio:1;border-radius:3px;background:#edf0ed;font:11px monospace;color:#516260}.grid .ink{background:#204846;color:white}.grid .new{background:#ffce68;color:#38270c;font-weight:bold}.grid .hit{outline:2px solid #be3528;outline-offset:-2px;background:#ffeded;color:#812415;font-weight:bold}.big{font-size:32px;letter-spacing:-.04em}small{display:block;font-size:14px}meter{width:100%;height:19px;accent-color:#007569}.key{font-size:14px}summary{cursor:pointer;font-weight:bold}#note{padding:14px;background:#dceee8;border-radius:10px}button:focus-visible,select:focus-visible{outline:3px solid #2061c5}@media(max-width:640px){main{grid-template-columns:1fr}article{padding:12px}.grid span{font-size:10px}}
-</style>
+#metrics{border-left:4px solid #007569;background:white;padding:12px 16px;margin:14px 0;font-variant-numeric:tabular-nums}#metrics p{margin:4px 0}#metrics.flip{border-color:#a95800;background:#fff0cf}</style>
 <header><strong>InkBridge / Materials lab</strong><a href="compare.html#eight">Compare all eight layouts</a></header>
 <h1>Both strips stay connected.<br>How much current still flows?</h1>
 <p>Move one ink cell from 55 to 66. Scratch the same two sites on both strips. Each trial starts with fresh ink and the same voltage across the left and right edges.</p>
-<div class="tools"><button id="left">Scratch 43 + 55</button><button id="right">Scratch 65 + 66</button></div>
+<div class="tools"><button id="left">Scratch 43 + 55</button><button id="right">Scratch 65 + 66</button><button id="flip">Different winners · 44 + 45</button></div>
 <section class="tools"><label>Sites <select id="cut"></select></label><label><input id="common" type="checkbox"> Both sites printed on both strips</label></section>
-<div class="key">Dark green · base ink　 Gold · addition　 Red outline · scratch</div>
+<section id="metrics" aria-live="polite"></section><div class="key">Dark green · base ink　 Gold · addition　 Red outline · scratch</div>
 <main id="cards"></main><div id="note" role="status"></div><p id="summary"></p>
-<details><summary>What the numbers mean</summary>
+<p><a href="shared.html">Why site 55 matters · compare one and two scratches →</a></p><details><summary>What the numbers mean</summary>
 <p>Each occupied edge-sharing pair has unit conductance. The left contacts share potential 1, the right contacts share 0. The current is therefore numerically equal to effective conductance in model units. Each percentage compares a damaged strip with its own intact value. The ranking compares absolute current.</p>
 <p>Red outlines include blank sites. The filter keeps only scratches that remove two ink cells from each design. Counts describe this grid, with no measured scratch probabilities. Neither contact losses nor bending are modeled. Physical testing is still needed.</p>
 <p>Run <code>python3 -B scratch_current.py</code> from the repository. The last line contains the values used here. Exact rational node elimination precedes display rounding. <a href="https://github.com/estona815/inkbridge/blob/main/scratch_current.py">Source</a>. Generated with OpenAI Codex.</p></details>
@@ -19,6 +19,12 @@ const data={"ink":[2,3,4,8,12,13,14,16,17,20,21,22,23,29,30,31,32,36,37,38,39,40
 const $=id=>document.getElementById(id),key=r=>r[0]+' + '+r[1];
 function render(){
  const r=data.rows.find(x=>key(x)===$('cut').value);
+ const a=r[2],b=r[3],u=a/data.base[0],v=b/data.base[1]
+ const winner=(x,y)=>x===y?'Tie':x>y?'B':'Alternative'
+ const reverse=(a-b)*(u-v)<0
+ const m=$('metrics')
+ m.classList.toggle('flip',reverse)
+ m.innerHTML='<b>Current after damage · '+winner(a,b)+'</b> (B '+a.toFixed(5)+' vs alternative '+b.toFixed(5)+')<br><b>Fraction retained · '+winner(u,v)+'</b> (B '+(100*u).toFixed(2)+'% vs alternative '+(100*v).toFixed(2)+'%)<p>'+(reverse?'B still delivers more current. The alternative started lower, so it keeps a larger share of its own current. Only 44 + 45 and 44 + 56 reverse the two rankings in 126 trials.':'Each percentage uses that strip’s starting current. Rankings use values before display rounding.')+'</p>'
  $('cards').replaceChildren();
  for(let j=0;j<2;j++){
  const added=[52,53,j?66:55],panel=document.createElement('article'),pct=100*r[2+j]/data.base[j];
@@ -27,7 +33,7 @@ function render(){
  $('cards').append(panel)
  }
  $('note').textContent='Sites '+key(r)+'. '+(r[2]===r[3]?'Equal current.':(r[2]>r[3]?'B':'The alternative')+' carries more current.')+' Both strips still conduct. '+(r[4]!==r[5]?'The scratch hits a blank site on one strip.':'Both lose the same number of ink cells.');
- for(const [id,k] of [['left','43 + 55'],['right','65 + 66']])$(id).setAttribute('aria-pressed',String(key(r)===k))
+ for(const [id,k] of [['left','43 + 55'],['right','65 + 66'],['flip','44 + 45']])$(id).setAttribute('aria-pressed',String(key(r)===k))
 }
 function fill(k){
  const rows=data.rows.filter(r=>!$('common').checked||r[4]+r[5]===4);
@@ -38,6 +44,6 @@ function fill(k){
  render()
 }
 $('cut').onchange=render;$('common').onchange=()=>fill($('cut').value);
-for(const [id,k] of [['left','43 + 55'],['right','65 + 66']])$(id).onclick=()=>{$('common').checked=false;fill(k)};
-fill('43 + 55')
+for(const [id,k] of [['left','43 + 55'],['right','65 + 66'],['flip','44 + 45']])$(id).onclick=()=>{$('common').checked=false;fill(k)};
+fill(location.hash==='#metrics'?'44 + 45':'43 + 55')
 </script></html>
