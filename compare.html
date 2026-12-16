@@ -22,6 +22,10 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #twice label{display:block;font-weight:650;margin:14px 0}
 #twice .grid span{font-size:13px}
 #scopeNote{padding:10px;border-left:4px solid #21736d;background:#f1f6f4}
+#twice .isolated{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:#e7f3f1;color:#114a43;cursor:pointer}
+#survive{width:22px;height:22px;flex:none;accent-color:#126d5a}
+#survive:focus-visible{outline:3px solid #ad420d;outline-offset:3px}
+#excluded{display:block;line-height:1.5}
 </style>
 <header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
 <nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
@@ -51,6 +55,8 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <p>Start fresh here. Each scratch covers two neighbors. The two scratches cannot overlap or share an edge. Try 30 + 31 and 36 + 37. Each alone leaves all three connected.</p>
 <label>Which sites should count?
 <select id="scope"><option value="all">All separated pairs of scratches</option><option value="shared">All four sites printed on A, B and C</option></select></label>
+<label class="isolated"><input type="checkbox" id="survive">Only cases where each scratch alone leaves all three connected</label>
+<small id="excluded"></small>
 <p id="scopeNote" aria-live="polite"></p>
 <nav><button class="primary" id="firstOnly">First only</button><button id="secondOnly">Second only</button><button id="joint">Both scratches</button></nav>
 <label>Inspect a case in this set<select id="sample"></select></label>
@@ -130,6 +136,8 @@ $('pair').onchange=render;$('hit').click()
 // Test unordered pairs of spatially separated scratches.
 const layouts=[A,B,C],letters=['A','B','C']
 const apart=(a,b)=>a.every(i=>b.every(j=>Math.abs(i%12-j%12)+Math.abs(Math.floor(i/12)-Math.floor(j/12))>1))
+// Use a common test population, even if only one layout fails an individual scratch.
+const soloSafe=pairs.map(pair=>layouts.every(layout=>!layout.failures.includes(pair)))
 const trials=[]
 for(let i=0;i<pairs.length;i++)for(let j=i+1;j<pairs.length;j++){
  const a=pairs[i],b=pairs[j]
@@ -166,9 +174,13 @@ function replayTwo(){
 }
 function chooseScope(){
  const shared=$('scope').value==='shared'
- shown=trials.filter(t=>!shared||t.shared)
+ const population=trials.filter(t=>!shared||t.shared)
+ const clean=population.filter(t=>soloSafe[t.i]&&soloSafe[t.j])
+ const strict=$('survive').checked
+ shown=strict?clean:population
+ $('excluded').textContent=(strict?'Excluded ':'Includes ')+(population.length-clean.length)+' of '+population.length.toLocaleString('en-US')+' cases where at least one layout already fails one scratch alone. The filter uses the same cases for A, B and C.'
  const totals=layouts.map((_,n)=>shown.reduce((s,t)=>s+t.fail[n],0))
- $('scopeNote').textContent='Disconnections across '+shown.length.toLocaleString('en-US')+' cases with both scratches · '+totals.map((v,n)=>letters[n]+' '+v.toLocaleString('en-US')).join(' · ')+'. '+(shared?'B now has fewer failures than A. Every scratch removes two printed cells in every layout.':'A has fewer failures than B. Scratches can also hit empty sites.')
+ $('scopeNote').textContent='Disconnections across '+shown.length.toLocaleString('en-US')+' cases with both scratches · '+totals.map((v,n)=>letters[n]+' '+v.toLocaleString('en-US')).join(' · ')+'. '+(totals[0]===totals[1]?'A and B tie.':(totals[0]<totals[1]?'A has fewer failures than B.':'B has fewer failures than A.'))+(strict?' Each failure here needs both scratches.':'')
  const examples=[[[30,31],[36,37]],[[29,30],[36,37]],[[2,3],[29,30]]]
  const ids=new Set()
  for(const [a,b] of examples){
@@ -183,5 +195,5 @@ function chooseScope(){
  mode=2;replayTwo()
 }
 ;['firstOnly','secondOnly','joint'].forEach((id,n)=>$(id).onclick=()=>{mode=n;replayTwo()})
-$('sample').onchange=replayTwo;$('scope').onchange=chooseScope;chooseScope()
+$('sample').onchange=replayTwo;$('scope').onchange=chooseScope;$('survive').onchange=chooseScope;chooseScope()
 </script></html>
