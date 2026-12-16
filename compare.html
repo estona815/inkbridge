@@ -45,6 +45,12 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #mixLeader{display:block;margin:12px 0}
 #mix table{table-layout:fixed}
 #mix th,#mix td{padding:6px 2px;overflow-wrap:anywhere}
+#uncertain{padding:14px;margin:16px 0;border:1px solid #688786}
+#uncertain summary{cursor:pointer;font-weight:700}
+#interval{display:block;width:100%;max-width:360px;margin-top:6px}
+#robust{background:#e4f4eb;padding:12px;border-left:4px solid #05604d;font-weight:650}
+#uncertain table{font-variant-numeric:tabular-nums}
+#uncertain td:nth-child(n+2),#uncertain th:nth-child(n+2){text-align:right}
 </style>
 <header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
 <nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
@@ -129,6 +135,22 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <div id="omitGrid" class="grid" style="max-width:440px" aria-hidden="true"></div>
 <small id="omitPosition"></small>
 <p>Across the 34 omissions, B has fewer single-scratch failures in 17 cases, more in 16 and ties once. These are related variations of one grid. No manufacturing rates are assumed. Other comparisons on this page use the intact strip.</p>
+</details>
+<details id="uncertain">
+<summary>What if the scratch frequency is unknown?</summary>
+<p>Every strip gets one scratch. Some get a second, separated scratch. Instead of guessing an exact share, choose a range. Give each placement within a test equal weight.</p>
+<label for="interval">Share with a second scratch</label>
+<select id="interval" autocomplete="off">
+<option value="0,100">0–100% · unknown</option>
+<option value="0,25">0–25% · at most a quarter</option>
+<option value="10,30">10–30% · near the tie</option>
+<option value="30,100">30–100% · at least 30%</option>
+</select>
+<p id="robust" role="status"></p>
+<p>At each share, compare every patch with the best patch at that share. The table shows the largest gap in percentage points. Smaller is better.</p>
+<table><thead><tr><th scope="col">Added sites</th><th scope="col">Largest gap</th><th scope="col">Seen at</th></tr></thead><tbody id="regrets"></tbody></table>
+<p><b>Why check just the ends?</b> The difference between two weighted failure scores is a straight line. Its maximum occurs at an endpoint. Checking every rival at both ends covers the entire interval.</p>
+<small>This compares eight synthetic layouts. If every single scratch must be survivable, keep only the two zero-failure layouts in the table above. No field frequencies were measured.</small>
 </details>
 <details id="mix">
 <summary>How often would a second scratch change the choice?</summary>
@@ -349,6 +371,39 @@ const scores=candidates.map(r=>{
  }
  return {sites:r.add.join(', '),count}
 })
+function showRange(){
+ const ends=$('interval').value.split(',').map(Number)
+ // Shared integer denominator. Rank before rounding the displayed gaps.
+ const gaps=ends.map(p=>{
+  const totals=scores.map(({count})=>(100-p)*count[0]*sizes[1]+p*count[1]*sizes[0])
+  const best=Math.min(...totals)
+  return totals.map(x=>x-best)
+ })
+ const ranking=scores.map(({sites},i)=>{
+  const gap=Math.max(gaps[0][i],gaps[1][i])
+  return {sites,gap,where:ends.filter((_,j)=>gaps[j][i]===gap).map(x=>x+'%').join(', ')}
+ }).sort((a,b)=>a.gap-b.gap||a.sites.localeCompare(b.sites))
+ const points=n=>(n/(sizes[0]*sizes[1])).toFixed(4)
+ const best=ranking[0].gap
+ const names=ranking.filter(r=>r.gap===best).map(r=>r.sites).join(' or ')
+ $('robust').textContent='Smallest worst gap at '+names+' · '+points(best)+' percentage points.'
+ $('regrets').replaceChildren()
+ for(const r of ranking){
+  const row=$('regrets').insertRow()
+  if(r.gap===best)row.style.background='#e4f4eb'
+  for(const v of [r.sites,points(r.gap),r.where])row.insertCell().textContent=v
+ }
+}
+$('interval').onchange=showRange
+function openRange(){
+ if(location.hash==='#uncertain'){
+  $('uncertain').open=true
+  $('uncertain').scrollIntoView()
+ }
+}
+showRange()
+window.addEventListener('hashchange',openRange)
+window.addEventListener('pageshow',()=>{showRange();openRange()})
 function rankPatches(){
  const k=Number($('criterion').value)
  const ordered=scores.slice().sort((a,b)=>a.count[k]-b.count[k]||a.sites.localeCompare(b.sites,'en',{numeric:true}))
