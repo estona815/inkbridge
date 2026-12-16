@@ -35,9 +35,9 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #caseInfo{font-weight:650}
 #duel select,#duel input{display:block;width:100%;margin:10px 0}
 #duel input{accent-color:#05604d;min-height:32px}
-#duel .track{background:#085eb5;color:white}
-#paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px}
-#paths article{overflow-wrap:anywhere}
+#corners .track,#duel .track{background:#085eb5;color:white}
+#cornerPaths,#paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px}
+#cornerPaths article,#paths article{overflow-wrap:anywhere}
 #mix{margin:18px 0 0;padding:14px;border:1px solid #96b7ad;border-radius:10px}
 #mix summary{font-weight:bold;cursor:pointer}
 #mix input{width:100%;display:block;min-height:36px;accent-color:#05604d}
@@ -68,7 +68,24 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <section><h2>What does one more cell buy?</h2>
 <p>Start again from the original 34 sites. C uses four additions in different places. Try the same scratch above. C survives all 108 straight triples.</p>
 <p>Already printed A or B? Keeping those three additions takes four more to pass this test. That means 41 printed sites instead of 38.</p>
-<small>Minimum totals on this strip only. C was designed on these scratches. Curved defects and physical performance are outside this test. See area.py for the exhaustive check.</small></section></main>
+<small>Minimum totals on this strip only. C was designed on these scratches. Try the corner test below for bent marks. Physical performance is outside this model. See area.py for the exhaustive check.</small></section></main>
+<details id="corners">
+<summary>What if the scratch turns a corner?</summary>
+<h2>Four added cells cover all 328 connected three-site marks</h2>
+<p>On this strip, three edge-connected sites form a line or an L. Each of the 55 squares of size 2 × 2 gives four L shapes. Count every placement once, even over blanks. Counts describe coverage, not odds of real damage.</p>
+<p>Try both corners that disconnect B. Blue traces one surviving path from left to right. A minus marks lost ink and a dot inside a cut marks a site without ink.</p>
+<div class="row" id="bendButtons"></div>
+<label for="bend">Inspect any L shape</label>
+<select id="bend" style="max-width:100%"></select>
+<div id="cornerPaths" aria-live="polite"></div>
+<h3>Why three additions cannot suffice</h3>
+<p>Every site lies in a corner. If losing one site breaks a path, removing two more cannot restore it. We can discard every layout that fails even one single-site test.</p>
+<p id="screened"></p>
+<div style="overflow:auto"><table><caption>Disconnections by mark shape</caption>
+<thead><tr><th>Added sites</th><th>Line / 108</th><th>L / 220</th></tr></thead>
+<tbody id="bendRows"></tbody></table></div>
+<p>Every three-cell finalist fails at least twice on corners alone. C passes both columns with four additions from scratch. This minimum applies only to the original 34 printed sites and the allowed additions on this grid.</p>
+</details>
 <section id="twice" aria-labelledby="twiceTitle">
 <h2 id="twiceTitle">What if a second scratch lands before repair?</h2>
 <p>Start fresh here. Each scratch covers two neighbors. The two scratches cannot overlap or share an edge. Try 30 + 31 and 36 + 37. Each alone leaves all three connected.</p>
@@ -433,6 +450,51 @@ $('outcome').onchange=()=>{
 }
 $('examplePair').oninput=showPaths
 $('outcome').onchange()
+// An L is a 2 by 2 square with one site omitted.
+;(()=>{
+ const bends=[],menu=$('bend')
+ for(let i=0;i<60;i++)if(i%12!==11){
+  const square=[i,i+1,i+12,i+13]
+  for(const omit of square)bends.push(square.filter(x=>x!==omit))
+ }
+ const smaller=[[],...free.map(x=>[x]),...free.flatMap((x,i)=>free.slice(i+1).map(y=>[x,y]))]
+ $('screened').textContent=smaller.filter(add=>measure(add)).length+' of '+smaller.length+' layouts with zero to two additions pass. With three additions, '+candidates.length+' of 6,545 pass. Compare those survivors with C below.'
+ const breaks=(r,hits)=>!m.crossing(new Set([...r.ink].filter(i=>!hits.includes(i))))
+ for(const r of [...candidates,C]){
+  const row=$('bendRows').insertRow(),label=layouts.findIndex(x=>String(x.add)===String(r.add))
+  for(const value of [(letters[label]?letters[label]+' · ':'')+r.add.join(', '),countLong(r),bends.filter(h=>breaks(r,h)).length])row.insertCell().textContent=value
+ }
+ bends.forEach((h,i)=>menu.add(new Option(h.join(' + '),i)))
+ menu.onchange=()=>{
+  const hits=bends[+menu.value]
+  $('cornerPaths').replaceChildren()
+  for(const [index,r] of layouts.entries()){
+  const path=tracePath(new Set([...r.ink].filter(i=>!hits.includes(i))))
+  const card=document.createElement('article'),title=document.createElement('h3'),grid=document.createElement('div'),info=document.createElement('small')
+  title.textContent=letters[index]+' · '+(path.length?'Connected':'Disconnected')
+  if(!path.length)title.className='bad'
+  grid.className='grid';grid.setAttribute('aria-hidden','true')
+  cells.forEach((c,i)=>{
+   const v=document.createElement('span')
+   v.className=hits.includes(i)?(r.ink.has(i)?'gone':'open'):r.add.includes(i)?'extra':c==='#'?'ink':c==='X'?'block':''
+   v.textContent=({gone:'−',extra:'+',block:'×',open:'·'})[v.className]||''
+   if(path.includes(i)){v.classList.add('track');if(!v.textContent)v.textContent='•'}
+   v.title='Site '+i;grid.append(v)
+  })
+  info.textContent=path.length?'Path: '+path.join(' → '):'No continuous path remains.'
+  card.append(title,grid,info);$('cornerPaths').append(card)
+  }
+ }
+ for(const [j,h] of bends.filter(h=>breaks(B,h)).entries()){
+  const b=document.createElement('button')
+  b.textContent='B cut '+(j+1)+' · '+h.join(' + ')
+  b.onclick=()=>{menu.value=bends.indexOf(h);menu.onchange()}
+  $('bendButtons').append(b)
+ }
+ $('bendButtons').firstChild.click()
+ function reveal(){if(location.hash==='#corners')$('corners').open=true}
+ reveal();window.addEventListener('hashchange',reveal)
+})()
 // Recompute from the selected defect. Never change the reference layers.
 ;(()=>{
  const menu=$('omission'),box=$('missing')
