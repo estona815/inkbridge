@@ -153,5 +153,33 @@ function draw(){
  if(plan)scratches(m)
 }
 $('sample').onchange=reset;$('reset').onclick=reset
-$('before').onclick=()=>{plan=false;draw()};$('after').onclick=()=>{plan=true;draw()};reset()
+$('before').onclick=()=>{plan=false;draw()};$('after').onclick=()=>{plan=true;draw()}
+
+// Keep edits on this browser history entry. Never infer the grid from a restored select.
+function rememberFilm(){
+ const film={sample:$('sample').selectedIndex,rows:rows.slice(),plan,extra:plan?$('extra').value:''}
+ try{history.replaceState({...history.state,film},'')}catch{}
+}
+function restoreFilm(){
+ const film=history.state?.film
+ if(!film || !Number.isInteger(film.sample) || !cases[film.sample] ||
+    !Array.isArray(film.rows) || film.rows.length!==6 ||
+    !film.rows.every(r=>typeof r==='string' && /^[.#X]{12}$/.test(r))){
+  $('sample').selectedIndex=0
+  reset()
+  return
+ }
+ $('sample').selectedIndex=film.sample
+ rows=film.rows.slice()
+ plan=film.plan===true
+ draw()
+ if(plan && film.extra && [...$('extra').options].some(o=>o.value===film.extra)){
+  $('extra').value=film.extra
+  $('extra').onchange()
+ }
+}
+for(const id of ['grid','before','after','reset'])$(id).addEventListener('click',rememberFilm)
+for(const id of ['sample','extra'])$(id).addEventListener('change',rememberFilm)
+restoreFilm()
+window.addEventListener('pageshow',()=>setTimeout(restoreFilm,0))
 </script></html>
