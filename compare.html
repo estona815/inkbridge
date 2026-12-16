@@ -100,6 +100,19 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <p id="lead" role="status" style="padding:12px;background:#e4f4eb;border-left:4px solid #05604d"></p>
 <table><thead><tr><th scope="col">Added sites</th><th scope="col">One cut</th><th scope="col" id="metric">Two cuts</th></tr></thead><tbody id="ranking"></tbody></table>
 <p id="tradeoff"></p>
+<details id="missing" style="margin:16px 0;border:1px solid #688786">
+<summary style="font-weight:bold;cursor:pointer">What if one site never printed?</summary>
+<p>Keep both patches fixed. Omit one of the original 34 printed sites before applying scratches. Both layouts start connected. Each trial uses a fresh copy with that same site missing.</p>
+<label for="omission">Missing site </label><select autocomplete="off" id="omission"></select>
+<button id="test54">Try site 54</button> <button id="intact">No omission</button>
+<div role="status"><p id="verdictMissing" style="padding:12px;border-left:4px solid #05604d;background:#e4f4eb"></p>
+<table><thead><tr><th scope="col">Patch</th><th scope="col">One scratch</th><th scope="col">Two scratches</th></tr></thead><tbody id="omitRows"></tbody></table></div>
+<p>Cells show disconnections out of all locations, including blanks. Each scratch removes two neighboring sites. Separate scratches cannot overlap or touch along an edge.</p>
+<small>The site numbers start at zero. Inspect the position on the original strip below. Dark cells are printed. Crosses are blocked. The minus sign marks an omission. The patches are excluded from this map.</small>
+<div id="omitGrid" class="grid" style="max-width:440px" aria-hidden="true"></div>
+<small id="omitPosition"></small>
+<p>Across the 34 omissions, B has fewer single-scratch failures in 17 cases, more in 16 and ties once. These are related variations of one grid. No manufacturing rates are assumed. Other comparisons on this page use the intact strip.</p>
+</details>
 <details id="mix">
 <summary>How often would a second scratch change the choice?</summary>
 <p>Suppose each fresh strip gets either one scratch or two separated scratches. Choose the share with two. Give every location within each test equal weight, including blanks. These are hypothetical frequencies.</p>
@@ -420,4 +433,46 @@ $('outcome').onchange=()=>{
 }
 $('examplePair').oninput=showPaths
 $('outcome').onchange()
+// Recompute from the selected defect. Never change the reference layers.
+;(()=>{
+ const menu=$('omission'),box=$('missing')
+ menu.add(new Option('None',''))
+ for(const i of [...m.base].sort((a,b)=>a-b))menu.add(new Option('Site '+i,i))
+ const plans=['52,53,55','41,53,55'].map(key=>candidates.find(r=>r.add.join(',')===key))
+ function update(){
+  const omit=menu.value===''?-1:Number(menu.value)
+  $('omitRows').replaceChildren()
+  const single=plans.map((plan,k)=>{
+   const layer=new Set(plan.ink)
+   layer.delete(omit)
+   const broken=hits=>{
+    const remaining=new Set(layer)
+    for(const i of hits)remaining.delete(i)
+    return !m.crossing(remaining)
+   }
+   const n=pairs.filter(broken).length
+   const both=cuts.filter(c=>broken(c.hits)).length
+   const tr=$('omitRows').insertRow()
+   for(const value of [(k?'':'B · ')+plan.add.join(', '),n+' / 126',both+' / 6,783'])tr.insertCell().textContent=value
+   return n
+  })
+  const diff=single[0]-single[1]
+  $('verdictMissing').textContent=(omit<0?'Intact strip':'Site '+omit+' missing')+' · '+(diff?'B disconnects in '+Math.abs(diff)+(diff>0?' more':' fewer')+' of the 126 single-scratch trials.':'Both patches have the same single-scratch count.')
+  $('omitPosition').textContent=omit<0?'All 34 original sites printed.':'Missing site '+omit+' is in row '+(1+Math.floor(omit/12))+', column '+(1+omit%12)+' from the top left.'
+  $('omitGrid').replaceChildren()
+  cells.forEach((c,i)=>{
+   const v=document.createElement('span')
+   v.className=i===omit?'gone':c==='#'?'ink':c==='X'?'block':''
+   v.textContent=i===omit?'−':c==='X'?'×':''
+   v.title='Site '+i
+   $('omitGrid').append(v)
+  })
+ }
+ menu.onchange=update
+ $('test54').onclick=()=>{menu.value='54';update()}
+ $('intact').onclick=()=>{menu.value='';update()}
+ box.ontoggle=()=>{if(box.open&&!$('omitRows').children.length)update()}
+ function jump(){if(location.hash==='#missing'){box.open=true;box.scrollIntoView()}}
+ window.addEventListener('hashchange',jump);jump()
+})()
 </script></html>
