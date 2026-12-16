@@ -14,6 +14,14 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #labs a:hover{text-decoration:underline;background:#e6f4ed}
 #labs a:focus-visible{outline:3px solid #ad420d;outline-offset:1px}
 @media(max-width:760px){#labs{grid-template-columns:repeat(2,1fr)}#labs>*{font-size:14px}}
+#twice .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px;margin:12px 0}
+#twice .tile{background:#f2f5f2;padding:12px;border-radius:12px;min-width:0}
+#twice .tile b{display:block;font-size:19px}
+#twice .second{box-shadow:inset 0 0 0 2px #763b91}
+#twice select{display:block;width:100%;margin-top:5px}
+#twice label{display:block;font-weight:650;margin:14px 0}
+#twice .grid span{font-size:13px}
+#scopeNote{padding:10px;border-left:4px solid #21736d;background:#f1f6f4}
 </style>
 <header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
 <nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
@@ -38,6 +46,17 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <p>Start again from the original 34 sites. C uses four additions in different places. Try the same scratch above. C survives all 108 straight triples.</p>
 <p>Already printed A or B? Keeping those three additions takes four more to pass this test. That means 41 printed sites instead of 38.</p>
 <small>Minimum totals on this strip only. C was designed on these scratches. Curved defects and physical performance are outside this test. See area.py for the exhaustive check.</small></section></main>
+<section id="twice" aria-labelledby="twiceTitle">
+<h2 id="twiceTitle">What if a second scratch lands before repair?</h2>
+<p>Start fresh here. Each scratch covers two neighbors. The two scratches cannot overlap or share an edge. Try 30 + 31 and 36 + 37. Each alone leaves all three connected.</p>
+<label>Which sites should count?
+<select id="scope"><option value="all">All separated pairs of scratches</option><option value="shared">All four sites printed on A, B and C</option></select></label>
+<p id="scopeNote" aria-live="polite"></p>
+<nav><button class="primary" id="firstOnly">First only</button><button id="secondOnly">Second only</button><button id="joint">Both scratches</button></nav>
+<label>Inspect a case in this set<select id="sample"></select></label>
+<div class="tiles" id="tiles" aria-live="polite"></div>
+<small>Minus signs mark removed ink. Purple borders mark the second scratch when applied. The totals above count failures with both scratches, once per unordered pair. Each case starts with fresh layouts. Counts describe this strip only.</small>
+</section>
 <section><h2>Which patches work best together?</h2><p id="summary"></p>
 <details><summary>Inspect all minimum layouts</summary>
 <table><thead><tr><th>Added cells</th><th>Single losses survived</th><th>Pair failures</th><th>Both printed, failures / pairs</th></tr></thead><tbody id="body"></tbody></table></details>
@@ -108,4 +127,61 @@ $('hit').onclick=()=>{$('pair').value=pairs.findIndex(([x,y])=>x===29&&y===41);r
 $('long').onclick=()=>{$('pair').value=marks.findIndex(s=>s[0]===29&&s[2]===53);render()}
 $('clear').onclick=()=>{$('pair').value='';render()}
 $('pair').onchange=render;$('hit').click()
+// Test unordered pairs of spatially separated scratches.
+const layouts=[A,B,C],letters=['A','B','C']
+const apart=(a,b)=>a.every(i=>b.every(j=>Math.abs(i%12-j%12)+Math.abs(Math.floor(i/12)-Math.floor(j/12))>1))
+const trials=[]
+for(let i=0;i<pairs.length;i++)for(let j=i+1;j<pairs.length;j++){
+ const a=pairs[i],b=pairs[j]
+ if(!apart(a,b))continue
+ const hits=[...a,...b]
+ const shared=layouts.every(r=>hits.every(k=>r.ink.has(k)))
+ const fail=layouts.map(r=>{const left=new Set(r.ink);hits.forEach(k=>left.delete(k));return +!m.crossing(left)})
+ trials.push({i,j,shared,fail})
+}
+let mode=2,shown
+function replayTwo(){
+ const trial=shown[+$('sample').value],a=pairs[trial.i],b=pairs[trial.j]
+ ;['firstOnly','secondOnly','joint'].forEach((id,n)=>{
+  $(id).setAttribute('aria-pressed',String(n===mode))
+  $(id).classList.toggle('primary',n===mode)
+ })
+ $('tiles').replaceChildren()
+ layouts.forEach((r,n)=>{
+  const left=new Set(r.ink),tile=document.createElement('div'),board=document.createElement('div')
+  tile.className='tile';board.className='grid'
+  cells.forEach((c,k)=>{
+   const v=document.createElement('span'),second=mode!==0&&b.includes(k),cut=second||(mode!==1&&a.includes(k))
+   v.className=cut?(left.has(k)?'gone':'open'):r.add.includes(k)?'extra':c==='#'?'ink':c==='X'?'block':''
+   v.textContent=({gone:'−',extra:'+',block:'×',open:'·'})[v.className]||''
+   if(second)v.classList.add('second')
+   if(cut)left.delete(k)
+   v.title='Cell '+k;board.append(v)
+  })
+  const title=document.createElement('b'),ok=m.crossing(left)
+  title.textContent=letters[n]+' · '+(ok?'Connected':'Disconnected')
+  if(!ok)title.className='bad'
+  tile.append(title,board);$('tiles').append(tile)
+ })
+}
+function chooseScope(){
+ const shared=$('scope').value==='shared'
+ shown=trials.filter(t=>!shared||t.shared)
+ const totals=layouts.map((_,n)=>shown.reduce((s,t)=>s+t.fail[n],0))
+ $('scopeNote').textContent='Disconnections across '+shown.length.toLocaleString('en-US')+' cases with both scratches · '+totals.map((v,n)=>letters[n]+' '+v.toLocaleString('en-US')).join(' · ')+'. '+(shared?'B now has fewer failures than A. Every scratch removes two printed cells in every layout.':'A has fewer failures than B. Scratches can also hit empty sites.')
+ const examples=[[[30,31],[36,37]],[[29,30],[36,37]],[[2,3],[29,30]]]
+ const ids=new Set()
+ for(const [a,b] of examples){
+  const k=shown.findIndex(t=>pairs[t.i][0]===a[0]&&pairs[t.i][1]===a[1]&&pairs[t.j][0]===b[0]&&pairs[t.j][1]===b[1])
+  if(k>=0)ids.add(k)
+ }
+ for(let mask=0;mask<8;mask++){
+  const k=shown.findIndex(t=>t.fail[0]+2*t.fail[1]+4*t.fail[2]===mask)
+  if(k>=0)ids.add(k)
+ }
+ $('sample').replaceChildren(...[...ids].map(k=>new Option([shown[k].i,shown[k].j].map(i=>pairs[i].join(' + ')).join(' then '),k)))
+ mode=2;replayTwo()
+}
+;['firstOnly','secondOnly','joint'].forEach((id,n)=>$(id).onclick=()=>{mode=n;replayTwo()})
+$('sample').onchange=replayTwo;$('scope').onchange=chooseScope;chooseScope()
 </script></html>
