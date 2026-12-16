@@ -77,6 +77,19 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <div class="tiles" id="tiles" aria-live="polite"></div>
 <small>Minus signs mark removed ink. Purple borders mark the second scratch when applied. The totals above count failures with both scratches, once per unordered pair. Each case starts with fresh layouts. Counts describe this strip only.</small>
 </section>
+<section id="eight">
+<h2>Did we miss a better three-cell patch?</h2>
+<p>All eight layouts below use 37 printed cells and tolerate any single missing cell. Compare every location, including blanks. This test runs independently of the filters above.</p>
+<label>Rank by fewest disconnections
+<select id="criterion" autocomplete="off">
+<option value="0">One scratch</option><option value="1" selected>Two scratches</option>
+<option value="2">Two horizontal</option><option value="3">One of each</option><option value="4">Two vertical</option>
+</select></label>
+<p id="lead" role="status" style="padding:12px;background:#e4f4eb;border-left:4px solid #05604d"></p>
+<table><thead><tr><th scope="col">Added sites</th><th scope="col">One cut</th><th scope="col" id="metric">Two cuts</th></tr></thead><tbody id="ranking"></tbody></table>
+<p id="tradeoff"></p>
+<small>Sites start at 0 at the upper left and run across each row. Ties are shown in site order. The denominators differ across tests. These are counts on one simulated strip, not measured risks.</small>
+</section>
 <section><h2>Which patches work best together?</h2><p id="summary"></p>
 <details><summary>Inspect all minimum layouts</summary>
 <table><thead><tr><th>Added cells</th><th>Single losses survived</th><th>Pair failures</th><th>Both printed, failures / pairs</th></tr></thead><tbody id="body"></tbody></table></details>
@@ -256,4 +269,40 @@ function chooseScope(){
 }
 ;['firstOnly','secondOnly','joint'].forEach((id,n)=>$(id).onclick=()=>{mode=n;replayTwo()})
 $('sample').onchange=()=>{clearGroup();replayTwo()};$('scope').onchange=chooseScope;$('directions').onchange=chooseScope;$('survive').onchange=chooseScope;chooseScope()
+
+// Score the same precomputed locations for every equal-area candidate.
+const metrics=['One cut','Two cuts','H + H','H + V','V + V']
+const sizes=[pairs.length,trials.length,0,0,0]
+const cuts=trials.map(({i,j})=>{
+ const kind=2+[i,j].filter(k=>pairs[k][1]-pairs[k][0]===12).length
+ sizes[kind]++
+ return {kind,hits:pairs[i].concat(pairs[j])}
+})
+const scores=candidates.map(r=>{
+ const count=[r.failures.length,0,0,0,0]
+ for(const {kind,hits} of cuts){
+  const left=new Set(r.ink)
+  hits.forEach(site=>left.delete(site))
+  if(!m.crossing(left)){count[1]++;count[kind]++}
+ }
+ return {sites:r.add.join(', '),count}
+})
+function rankPatches(){
+ const k=Number($('criterion').value)
+ const ordered=scores.slice().sort((a,b)=>a.count[k]-b.count[k]||a.sites.localeCompare(b.sites,'en',{numeric:true}))
+ const best=ordered[0].count[k]
+ const winners=ordered.filter(r=>r.count[k]===best)
+ $('lead').textContent=(winners.length===1?'Fewest failures at ':'Tied for fewest failures at ')+winners.map(r=>r.sites).join(' and ')+' · '+best+' of '+sizes[k]+' cases.'
+ $('ranking').replaceChildren()
+ const other=k||1
+ $('metric').textContent=metrics[other]
+ for(const r of ordered){
+  const row=$('ranking').insertRow()
+  if(r.count[k]===best)row.style.background='#e4f4eb'
+  for(const v of [r.sites,r.count[0]+' / 126',r.count[other]+' / '+sizes[other]])row.insertCell().textContent=v
+ }
+ $('tradeoff').textContent='Two layouts survive every one-cut test. Under two cuts they disconnect '+ordered.filter(r=>!r.count[0]).map(r=>r.count[1]).sort((a,b)=>a-b).join(' and ')+' times. The best two-cut layout fails once in the one-cut test.'
+}
+$('criterion').onchange=rankPatches
+rankPatches()
 </script></html>
