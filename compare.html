@@ -62,6 +62,9 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <p>Start fresh here. Each scratch covers two neighbors. The two scratches cannot overlap or share an edge. Try 30 + 31 and 36 + 37. Each alone leaves all three connected.</p>
 <label>Which sites should count?
 <select autocomplete="off" id="scope"><option value="all">All separated pairs of scratches</option><option value="shared">All four sites printed on A, B and C</option></select></label>
+<label>Scratch directions
+<select autocomplete="off" id="directions"><option value="all">All directions</option><option value="0">Both horizontal</option><option value="1">One of each</option><option value="2">Both vertical</option></select></label>
+<small>Each scratch removes two neighboring sites. Horizontal runs along a row and vertical runs down a column. Compare layouts within the same group because group sizes differ.</small>
 <label class="isolated"><input autocomplete="off" type="checkbox" id="survive">Only cases where each scratch alone leaves all three connected</label>
 <small id="excluded"></small>
 <p id="scopeNote" aria-live="polite"></p>
@@ -228,7 +231,10 @@ function groupCases(){
 }
 function chooseScope(){
  const shared=$('scope').value==='shared'
- const population=trials.filter(t=>!shared||t.shared)
+ const direction=$('directions').value
+ const vertical=i=>Number(pairs[i][1]-pairs[i][0]===12)
+ const population=trials.filter(t=>(!shared||t.shared) &&
+   (direction==='all'||vertical(t.i)+vertical(t.j)===Number(direction)))
  const clean=population.filter(t=>soloSafe[t.i]&&soloSafe[t.j])
  const strict=$('survive').checked
  shown=strict?clean:population
@@ -249,5 +255,5 @@ function chooseScope(){
  groupCases();mode=2;replayTwo()
 }
 ;['firstOnly','secondOnly','joint'].forEach((id,n)=>$(id).onclick=()=>{mode=n;replayTwo()})
-$('sample').onchange=()=>{clearGroup();replayTwo()};$('scope').onchange=chooseScope;$('survive').onchange=chooseScope;chooseScope()
+$('sample').onchange=()=>{clearGroup();replayTwo()};$('scope').onchange=chooseScope;$('directions').onchange=chooseScope;$('survive').onchange=chooseScope;chooseScope()
 </script></html>
