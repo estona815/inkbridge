@@ -13,6 +13,13 @@
 <div class="small">Dark = original ink · Gold = repair · Dashed = moved from or to · × = unavailable. Sites run from 0 to 71, left to right.</div>
 </section>
 <div id="cards" class="pair"></div>
+<section id="redesign">
+<h2>Can we spend less ink by deciding earlier?</h2>
+<p>Keep the 34 shifted sites in both plans. In the first plan, the gold tie-break patch is already printed. In the second plan, only the 34 sites are fixed. Gold shows all additions.</p>
+<div aria-live="polite"><strong id="saving"></strong><div class="pair" id="plans"></div></div>
+<details><summary>Why these are minimum sizes</summary>
+<p>The browser tries zero through four extra cells in order, testing sites in ascending order. It rejects a layout at the first failed cut and stops at the first layout that passes all 126. Every site has a neighbor, so passing all adjacent cuts also covers every single loss. The search compares layouts on this strip only. Cell count represents printed area at constant thickness, not measured waste.</p></details>
+</section>
 <section><h2>Across all 57 moves</h2>
 <p id="totals"></p><p id="rank"></p>
 <details><summary>How to read the comparison</summary>
@@ -24,10 +31,64 @@
 const grid="..###...#...###.##..####..X..####.X.#####..##......X..#..###.###...###..",results=[{"move": [2, 1], "cost": 4, "solver": [15, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [2, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [3, 15], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 8}, {"move": [4, 5], "cost": 4, "solver": [15, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [4, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [8, 7], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 8}, {"move": [8, 9], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 8}, {"move": [12, 0], "cost": 4, "solver": [1, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [1, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [12, 24], "cost": 4, "solver": [12, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [12, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [13, 1], "cost": 4, "solver": [0, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [0, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [13, 25], "cost": 4, "solver": [13, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [13, 52, 53, 55], "remaining": [], "choices": 8}, {"move": [14, 15], "cost": 4, "solver": [14, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [1, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [16, 15], "cost": 4, "solver": [16, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [5, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [16, 28], "cost": 4, "solver": [60, 64, 65, 66], "fail": [], "best": [5, 6, 7, 45], "remaining": [], "choices": 26}, {"move": [17, 5], "cost": 4, "solver": [6, 7, 41, 45], "fail": [], "best": [6, 7, 28, 45], "remaining": [], "choices": 22}, {"move": [17, 18], "cost": 4, "solver": [17, 41, 42, 45], "fail": [[30, 42], [31, 43], [32, 44]], "best": [17, 41, 53, 55], "remaining": [], "choices": 22}, {"move": [20, 19], "cost": 4, "solver": [33, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44], [33, 45]], "best": [20, 52, 53, 55], "remaining": [], "choices": 22}, {"move": [21, 9], "cost": 4, "solver": [21, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [10, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [21, 33], "cost": 4, "solver": [21, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [21, 52, 53, 55], "remaining": [], "choices": 8}, {"move": [22, 10], "cost": 4, "solver": [22, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [22, 52, 53, 55], "remaining": [], "choices": 8}, {"move": [23, 11], "cost": 4, "solver": [23, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [10, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [23, 35], "cost": 4, "solver": [23, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [23, 52, 53, 55], "remaining": [], "choices": 8}, {"move": [29, 28], "cost": 4, "solver": [18, 41, 42, 45], "fail": [[30, 42], [31, 43], [32, 44]], "best": [18, 41, 53, 55], "remaining": [], "choices": 19}, {"move": [29, 41], "cost": 3, "solver": [18, 42, 45], "fail": [[30, 42], [31, 43], [32, 44]], "best": [18, 53, 55], "remaining": [], "choices": 12}, {"move": [30, 18], "cost": 4, "solver": [19, 41, 42, 45], "fail": [], "best": [19, 41, 42, 45], "remaining": [], "choices": 22}, {"move": [30, 42], "cost": 3, "solver": [30, 41, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [30, 41, 55], "remaining": [[29, 41], [30, 42]], "choices": 4}, {"move": [31, 19], "cost": 4, "solver": [18, 41, 42, 45], "fail": [], "best": [18, 41, 42, 45], "remaining": [], "choices": 30}, {"move": [32, 33], "cost": 4, "solver": [32, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [19, 52, 53, 55], "remaining": [], "choices": 28}, {"move": [36, 24], "cost": 4, "solver": [25, 41, 42, 45], "fail": [[12, 24], [13, 25], [29, 41], [30, 42], [31, 43], [32, 44]], "best": [36, 52, 53, 55], "remaining": [], "choices": 17}, {"move": [36, 48], "cost": 4, "solver": [36, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [36, 52, 53, 55], "remaining": [], "choices": 18}, {"move": [37, 25], "cost": 4, "solver": [37, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [37, 52, 53, 55], "remaining": [], "choices": 9}, {"move": [37, 49], "cost": 4, "solver": [37, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [37, 52, 53, 55], "remaining": [], "choices": 11}, {"move": [38, 50], "cost": 4, "solver": [38, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [38, 52, 53, 55], "remaining": [], "choices": 11}, {"move": [39, 27], "cost": 4, "solver": [39, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [39, 52, 53, 55], "remaining": [], "choices": 11}, {"move": [40, 28], "cost": 4, "solver": [40, 41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [40, 52, 53, 55], "remaining": [], "choices": 17}, {"move": [40, 41], "cost": 3, "solver": [40, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [40, 53, 55], "remaining": [[29, 41]], "choices": 6}, {"move": [40, 52], "cost": 3, "solver": [40, 53, 55], "fail": [], "best": [40, 53, 55], "remaining": [], "choices": 2}, {"move": [43, 42], "cost": 2, "solver": [41, 55], "fail": [[29, 41], [30, 42]], "best": [41, 55], "remaining": [[29, 41], [30, 42]], "choices": 2}, {"move": [43, 55], "cost": 2, "solver": [41, 42], "fail": [[29, 41], [30, 42]], "best": [52, 53], "remaining": [], "choices": 3}, {"move": [44, 45], "cost": 3, "solver": [41, 42, 44], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 7}, {"move": [44, 56], "cost": 3, "solver": [41, 42, 44], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 7}, {"move": [54, 42], "cost": 2, "solver": [41, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [41, 55], "remaining": [[29, 41], [30, 42], [31, 43]], "choices": 3}, {"move": [54, 53], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 54, 55], "remaining": [], "choices": 9}, {"move": [54, 55], "cost": 2, "solver": [41, 42], "fail": [[29, 41], [30, 42], [31, 43]], "best": [41, 42], "remaining": [[29, 41], [30, 42], [31, 43]], "choices": 1}, {"move": [54, 66], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [49, 64, 65], "remaining": [], "choices": 12}, {"move": [57, 45], "cost": 3, "solver": [41, 42, 46], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [41, 42, 46], "remaining": [[29, 41], [30, 42], [31, 43], [32, 44]], "choices": 2}, {"move": [57, 56], "cost": 3, "solver": [41, 42, 57], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [41, 42, 57], "remaining": [[29, 41], [30, 42], [31, 43], [32, 44]], "choices": 2}, {"move": [58, 46], "cost": 4, "solver": [41, 42, 45, 47], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55, 58], "remaining": [], "choices": 9}, {"move": [58, 70], "cost": 4, "solver": [41, 42, 45, 58], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55, 58], "remaining": [], "choices": 16}, {"move": [59, 47], "cost": 4, "solver": [41, 42, 45, 46], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [46, 52, 53, 55], "remaining": [], "choices": 16}, {"move": [59, 71], "cost": 4, "solver": [41, 42, 45, 59], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55, 59], "remaining": [], "choices": 16}, {"move": [61, 49], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 8}, {"move": [61, 60], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 8}, {"move": [62, 50], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 8}, {"move": [63, 64], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 55], "remaining": [], "choices": 9}, {"move": [67, 55], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 56], "remaining": [], "choices": 9}, {"move": [67, 66], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [52, 53, 67], "remaining": [], "choices": 5}, {"move": [68, 56], "cost": 2, "solver": [41, 42], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [41, 42], "remaining": [[29, 41], [30, 42], [31, 43], [32, 44]], "choices": 1}, {"move": [69, 70], "cost": 3, "solver": [41, 42, 45], "fail": [[29, 41], [30, 42], [31, 43], [32, 44]], "best": [41, 42, 45], "remaining": [[29, 41], [30, 42], [31, 43], [32, 44]], "choices": 2}]
 const el=id=>document.getElementById(id)
 results.forEach((r,i)=>el('move').add(new Option(r.move.join(' → '),i)))
+// Search in increasing total added area, then ascending site order.
+// Reject layouts as soon as any of the 126 adjacent cuts breaks continuity.
+function scratchPlan(layer,keep){
+ const ink=Uint8Array.from(layer,x=>Number(x==='#'))
+ for(const i of keep)ink[i]=1
+ const free=layer.flatMap((v,i)=>v==='.'&&!ink[i]?[i]:[])
+ const near=layer.map((_,i)=>[i-12,i+12,i-1,i+1].filter(j=>j>=0&&j<72&&Math.abs(i%12-j%12)<=1))
+ const edges=near.flatMap((ns,i)=>ns.filter(j=>j>i).map(j=>[i,j]))
+ const queue=new Uint8Array(72),seen=new Uint32Array(72)
+ let stamp=0,checked=0
+ function spans([a,b]){
+  stamp++
+  seen[a]=seen[b]=stamp
+  let tail=0
+  for(let i=0;i<72;i+=12)if(ink[i]&&seen[i]!==stamp){queue[tail++]=i;seen[i]=stamp}
+  for(let head=0;head<tail;head++){
+   const i=queue[head]
+   if(i%12===11)return true
+   for(const j of near[i])if(ink[j]&&seen[j]!==stamp){seen[j]=stamp;queue[tail++]=j}
+  }
+  return false
+ }
+ const tests=edges.filter(e=>!spans(e)).concat(edges.filter(spans))
+ const chosen=[]
+ function search(start,left){
+  if(!left){checked++;return tests.every(spans)}
+  for(let k=start;k<=free.length-left;k++){
+   const i=free[k]
+   ink[i]=1;chosen.push(i)
+   if(search(k+1,left-1))return true
+   chosen.pop();ink[i]=0
+  }
+  return false
+ }
+ for(let n=0;n<=4;n++)if(search(0,n))return {patch:keep.concat(chosen).sort((x,y)=>x-y),checked}
+ throw Error('Search bound exceeded')
+}
+function planView(r,layer){
+ const host=el('plans')
+ host.replaceChildren()
+ if(!r.remaining.length){
+  el('saving').textContent='The scratch tie-break already survives every adjacent cut. No extra sites are needed.'
+  return
+ }
+ const plans=[scratchPlan(layer,r.best),scratchPlan(layer,[])]
+ const saved=plans[0].patch.length-plans[1].patch.length
+ el('saving').textContent=saved?'Planning before printing saves '+saved+' cell. Both options survive all 126 adjacent scratches.':'Both options need the same area to survive all 126 adjacent scratches.'
+ host.innerHTML=plans.map(({patch,checked},k)=>{
+  const marks=layer.map((v,i)=>'<span class="'+(patch.includes(i)?'patch':v==='#'?'ink':'')+'">'+(v==='X'?'×':i)+'</span>').join('')
+  const extra=patch.filter(x=>!r.best.includes(x))
+  return '<article><h2>'+(k?'Redesign before printing':'Keep the tie-break patch')+'</h2><strong>'+patch.length+' added cells · '+(34+patch.length)+' total</strong><p>'+(k?'Print at '+patch.join(', '):'Keep '+r.best.join(', ')+'. Add '+extra.join(', '))+'.</p><div class="grid" aria-hidden="true">'+marks+'</div><small>'+checked.toLocaleString('en-US')+' candidates tested up to the first passing layout.</small></article>'
+ }).join('')
+}
 function display(){
  const r=results[el('move').selectedIndex], [a,b]=r.move
  const layer=grid.split('');layer[a]='.';layer[b]='#'
  const model=network(layer.join('').match(/.{12}/g))
+ planView(r,layer)
  if(String(model.added)!==String(r.solver))throw Error('Solver mismatch')
  el('summary').textContent=r.cost+' added cells required. '+r.choices+' minimum '+(r.choices===1?'repair':'repairs')+'. '+(r.cost>3?'Three cells are not enough.':'Within the three-cell budget.')
  el('cards').innerHTML=[r.solver,r.best].map((patch,k)=>{
