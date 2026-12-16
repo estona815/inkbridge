@@ -26,13 +26,20 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 #survive{width:22px;height:22px;flex:none;accent-color:#126d5a}
 #survive:focus-visible{outline:3px solid #ad420d;outline-offset:3px}
 #excluded{display:block;line-height:1.5}
+#paired{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px;margin:12px 0}
+#paired button{padding:10px 5px;white-space:normal;font-size:15px}
+#paired b{display:block;font-size:22px}
+#paired [aria-pressed=true]{background:#174942;color:white}
+#paired button:focus-visible,#caseNumber:focus-visible{outline:3px solid #ad420d;outline-offset:2px}
+#caseNumber{display:block;width:100%;margin:12px 0;accent-color:#174942}
+#caseInfo{font-weight:650}
 </style>
 <header><b>InkBridge</b><small>Fixed strip · Three experiments</small></header>
 <nav id="labs" aria-label="InkBridge experiments"><span aria-current="page">01 · Compare layouts</span><a href="diagonal.html">02 · Diagonal cuts</a><a href="losses.html">03 · Conductance</a><a href="index.html">Edit a film</a></nav>
 <h1>Same printed area. Different weak spots.</h1>
 <p>A printer can add three cells to a worn strip. Both plans survive every single loss. Does a design that survives every two-site scratch also survive three?</p>
 <section>
-<nav><button id="hit" class="primary">Remove cells 29 + 41</button><button id="long">Extend to 29 + 41 + 53</button><button id="clear">Restore both</button><select id="pair" aria-label="Straight scratch, two or three sites"></select></nav>
+<nav><button id="hit" class="primary">Remove cells 29 + 41</button><button id="long">Extend to 29 + 41 + 53</button><button id="clear">Restore both</button><select autocomplete="off" id="pair" aria-label="Straight scratch, two or three sites"></select></nav>
 <p id="note" role="status"></p>
 <small>Dark = printed　 + = extra ink　 × = blocked　 − = removed　 Dashed = hit on a blank or blocked site</small>
 </section>
@@ -54,12 +61,16 @@ nav select{min-width:0}nav button:focus-visible,nav select:focus-visible{outline
 <h2 id="twiceTitle">What if a second scratch lands before repair?</h2>
 <p>Start fresh here. Each scratch covers two neighbors. The two scratches cannot overlap or share an edge. Try 30 + 31 and 36 + 37. Each alone leaves all three connected.</p>
 <label>Which sites should count?
-<select id="scope"><option value="all">All separated pairs of scratches</option><option value="shared">All four sites printed on A, B and C</option></select></label>
-<label class="isolated"><input type="checkbox" id="survive">Only cases where each scratch alone leaves all three connected</label>
+<select autocomplete="off" id="scope"><option value="all">All separated pairs of scratches</option><option value="shared">All four sites printed on A, B and C</option></select></label>
+<label class="isolated"><input autocomplete="off" type="checkbox" id="survive">Only cases where each scratch alone leaves all three connected</label>
 <small id="excluded"></small>
 <p id="scopeNote" aria-live="polite"></p>
+<h3>Where do A and B disagree?</h3>
+<p>Choose a result to replay matching locations. These groups compare A and B under both scratches. C is shown for reference.</p>
+<div id="paired" role="group" aria-label="Outcome under both scratches"></div>
+<div id="browse" hidden><label>Case in this group<input id="caseNumber" type="range" min="1" step="1" autocomplete="off"></label><p id="caseInfo" role="status"></p></div>
 <nav><button class="primary" id="firstOnly">First only</button><button id="secondOnly">Second only</button><button id="joint">Both scratches</button></nav>
-<label>Inspect a case in this set<select id="sample"></select></label>
+<label>Example locations<select autocomplete="off" id="sample"></select></label>
 <div class="tiles" id="tiles" aria-live="polite"></div>
 <small>Minus signs mark removed ink. Purple borders mark the second scratch when applied. The totals above count failures with both scratches, once per unordered pair. Each case starts with fresh layouts. Counts describe this strip only.</small>
 </section>
@@ -172,6 +183,49 @@ function replayTwo(){
   tile.append(title,board);$('tiles').append(tile)
  })
 }
+const outcomeNames=['Both connect','Only A breaks','Only B breaks','Both break']
+function caseName(k){
+ return [shown[k].i,shown[k].j].map(i=>pairs[i].join(' + ')).join(' then ')
+}
+function clearGroup(){
+ $('browse').hidden=true
+ for(const b of $('paired').children)b.setAttribute('aria-pressed','false')
+}
+function groupCases(){
+ const buckets=outcomeNames.map(()=>[])
+ shown.forEach((t,k)=>buckets[t.fail[0]+2*t.fail[1]].push(k))
+ $('paired').replaceChildren()
+ clearGroup()
+ outcomeNames.forEach((name,i)=>{
+  const group=buckets[i],btn=document.createElement('button')
+  btn.type='button';btn.setAttribute('aria-pressed','false')
+  btn.innerHTML=name+'<b>'+group.length.toLocaleString('en-US')+'</b>'
+  btn.disabled=!group.length
+  btn.onclick=()=>{
+   clearGroup()
+   btn.setAttribute('aria-pressed','true')
+   $('browse').hidden=false
+   const range=$('caseNumber')
+   range.max=group.length;range.value=1
+   range.oninput=()=>{
+    const k=group[Number(range.value)-1]
+    const menu=$('sample')
+    menu.querySelector('[data-extra]')?.remove()
+    if(!Array.from(menu.options).some(o=>Number(o.value)===k)){
+     const entry=new Option(caseName(k),k)
+     entry.dataset.extra='true';menu.add(entry)
+    }
+    menu.value=k
+    const point=range.value+' of '+group.length+' · '+caseName(k)
+    $('caseInfo').textContent=point
+    range.setAttribute('aria-valuetext',point)
+    mode=2;replayTwo()
+   }
+   range.oninput()
+  }
+  $('paired').append(btn)
+ })
+}
 function chooseScope(){
  const shared=$('scope').value==='shared'
  const population=trials.filter(t=>!shared||t.shared)
@@ -192,8 +246,8 @@ function chooseScope(){
   if(k>=0)ids.add(k)
  }
  $('sample').replaceChildren(...[...ids].map(k=>new Option([shown[k].i,shown[k].j].map(i=>pairs[i].join(' + ')).join(' then '),k)))
- mode=2;replayTwo()
+ groupCases();mode=2;replayTwo()
 }
 ;['firstOnly','secondOnly','joint'].forEach((id,n)=>$(id).onclick=()=>{mode=n;replayTwo()})
-$('sample').onchange=replayTwo;$('scope').onchange=chooseScope;$('survive').onchange=chooseScope;chooseScope()
+$('sample').onchange=()=>{clearGroup();replayTwo()};$('scope').onchange=chooseScope;$('survive').onchange=chooseScope;chooseScope()
 </script></html>
