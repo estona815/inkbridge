@@ -46,4 +46,30 @@ function fill(k){
 $('cut').onchange=render;$('common').onchange=()=>fill($('cut').value);
 for(const [id,k] of [['left','43 + 55'],['right','65 + 66'],['flip','44 + 45']])$(id).onclick=()=>{$('common').checked=false;fill(k)};
 fill(location.hash==='#metrics'?'44 + 45':'43 + 55')
+
+// Store the experiment on this history entry only. Native form restoration
+// can happen after pageshow, without firing change or rebuilding the cards.
+function readTrial(){
+  return {cut:$('cut').value,common:$('common').checked}
+}
+let edited=false
+function rememberTrial(){
+  edited=true
+  try { history.replaceState({...history.state,inkTrial:readTrial()},'') }
+  catch { /* A restricted history still gets a redraw on return. */ }
+}
+document.addEventListener('change',rememberTrial)
+document.addEventListener('click',event=>{
+  if(event.target.closest('button')) rememberTrial()
+})
+window.addEventListener('pageshow',()=>{
+  const saved=history.state?.inkTrial
+  edited=false
+  setTimeout(()=>{
+    if(edited)return
+    const s=saved||readTrial()
+    $('common').checked=s.common
+    fill(s.cut)
+  },0)
+})
 </script></html>

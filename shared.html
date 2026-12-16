@@ -64,4 +64,30 @@ function draw(){
 }
 el('cuts').onchange=el('filter').onchange=draw
 draw()
+// Store the experiment on this history entry only. Native form restoration
+// can happen after pageshow, without firing change or rebuilding the cards.
+function readTrial(){
+  return {cuts:el('cuts').value,filter:el('filter').value}
+}
+let edited=false
+function rememberTrial(){
+  edited=true
+  try { history.replaceState({...history.state,inkTrial:readTrial()},'') }
+  catch { /* A restricted history still gets a redraw on return. */ }
+}
+document.addEventListener('change',rememberTrial)
+document.addEventListener('click',event=>{
+  if(event.target.closest('button')) rememberTrial()
+})
+window.addEventListener('pageshow',()=>{
+  const saved=history.state?.inkTrial
+  edited=false
+  setTimeout(()=>{
+    if(edited)return
+    const s=saved||readTrial()
+    el('cuts').value=s.cuts
+    el('filter').value=s.filter
+    draw()
+  },0)
+})
 </script></html>
