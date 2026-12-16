@@ -17,6 +17,12 @@ button:disabled{cursor:default;opacity:.48}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.legend span{padding:4px 9px;border-radius:5px;font-size:14px}
 .controls{margin-top:10px}.controls button{flex:auto}#proof{border-top:1px solid #ddd;padding-top:12px;margin-top:15px}summary{font-weight:700;cursor:pointer}footer{padding:20px 0 40px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:480px){#grid{gap:2px;border-width:4px}button{padding:7px}header{padding:12px 0}}
+
+#scratch{background:#eff7f4;border-radius:12px;padding:14px;margin-top:14px}
+#scratch p{margin:8px 0}
+#extra{display:block;margin-top:6px;width:100%;font-variant-numeric:tabular-nums}
+#grid .trial{background:#f5cd67;color:#362711;box-shadow:inset 0 0 0 2px #6c510b}
+#grid .trial:focus-visible{outline-offset:1px}
 </style>
 <header><b>InkBridge</b><span class="label">PRINTED MATERIALS　 /　 VIRTUAL LAB</span></header>
 <main>
@@ -30,6 +36,13 @@ button:disabled{cursor:default;opacity:.48}
 <div class="legend"><span class="ink">Printed</span><span class="defect">! Critical</span><span class="patch">+ Added</span><span class="blocked">× Blocked</span><span class="free">Available</span></div>
 <p class="label">Select any cell to cycle through available, printed and blocked. Editing returns to the original view. The copper bars are fixed contacts.</p>
 <p id="proof" role="status"></p>
+<div id="scratch" hidden>
+<h2>Would one more cell help?</h2>
+<p id="pairCount"></p>
+<label id="extraLabel">Preview an extra site on the reinforced film<select id="extra"></select></label>
+<p id="impact" role="status"></p>
+<p class="label">Each trial removes two side neighbors, even on empty sites. We keep the reinforcement fixed. A gold star previews one extra print. Editing the grid clears the preview. Site 0 is top left, numbered across each row.</p>
+</div>
 </section>
 <aside aria-live="polite">
 <small>Original single points of failure</small><b id="weak"></b>
@@ -53,6 +66,58 @@ const demo=['..###...#...','###.##..####','..X..####.X.','#####..##...','...X..#
 const cases=[demo,demo.map(s=>s.slice(0,6)+'.'+s.slice(7)),demo.map((s,i)=>s.slice(0,6)+(i===2?'#':'X')+s.slice(7)),Array(6).fill('............')]
 let rows,plan=false
 function reset(){rows=[...cases[$('sample').selectedIndex]];plan=false;draw()}
+function scratches(m){
+ const ink=new Set([...m.base,...m.added])
+ const pairs=[]
+ for(let i=0;i<72;i++){
+  if(i%12<11)pairs.push([i,i+1])
+  if(i<60)pairs.push([i,i+12])
+ }
+ function fails([a,b]){
+  const copy=new Set(ink)
+  copy.delete(a);copy.delete(b)
+  return !m.crossing(copy)
+ }
+ const broken=pairs.filter(fails)
+ const scored=[]
+ // Adding ink cannot destroy a surviving path, even if the scratch hits the new site.
+ if(broken.length)Array.from(rows.join('')).forEach((c,i)=>{
+  if(c!=='.'||ink.has(i))return
+  ink.add(i)
+  scored.push([i,broken.filter(fails)])
+  ink.delete(i)
+ })
+ scored.sort((a,b)=>a[1].length-b[1].length||a[0]-b[0])
+ const best=scored[0]?.[1].length
+ const wins=scored.filter(x=>x[1].length===best).length
+ const gain=!broken.length?'All pairs pass.':!scored.length?'No available sites remain.':best===broken.length?'No single extra print reduces failures.':wins+' of '+scored.length+' available sites give the lowest count of '+best+'.'
+ $('pairCount').textContent=broken.length+' of '+pairs.length+' adjacent scratches break this reinforcement. '+gain
+ $('extraLabel').hidden=!scored.length
+ const menu=$('extra')
+ menu.replaceChildren(new Option('No extra print',''),...scored.map(([i,f])=>new Option('Site '+i+' · '+f.length+' failures',i)))
+ let prev
+ menu.onchange=()=>{
+  if(prev){
+   prev.classList.remove('trial');prev.textContent=''
+   prev.setAttribute('aria-label',prev.dataset.original)
+   prev=null
+  }
+  const item=scored[menu.selectedIndex-1]
+  $('proof').textContent='Base reinforcement · '+ink.size+' printed cells · 0 critical cells'+(item?' · Preview with star: '+(ink.size+1)+' printed cells':'')
+  const remaining=item?item[1]:broken
+  let summary='Reinforcement alone. '
+  if(item){
+   const i=item[0]
+   prev=$('grid').children[i]
+   prev.dataset.original=prev.getAttribute('aria-label')
+   prev.classList.add('trial');prev.textContent='★'
+   prev.setAttribute('aria-label',prev.dataset.original+', extra print preview')
+   summary='Site '+i+' · row '+(1+Math.floor(i/12))+', column '+(1+i%12)+' · '+(ink.size+1)+' printed. '+(broken.length-remaining.length)+' failures avoided. '
+  }
+  $('impact').textContent=summary+(remaining.length?'Still breaks at '+remaining[0].join(' + ')+'.':'No adjacent pair breaks the path.')
+ }
+ menu.onchange()
+}
 function draw(){
  const m=network(rows), ok=m.added!==null, count=m.base.size
  if(!ok)plan=false
@@ -76,6 +141,8 @@ function draw(){
   cell.onclick=()=>{rows[y]=rows[y].slice(0,x)+({'.':'#','#':'X',X:'.'})[c]+rows[y].slice(x+1);plan=false;draw();$('grid').children[i].focus()}
   $('grid').append(cell)
  }
+ $('scratch').hidden=!plan
+ if(plan)scratches(m)
 }
 $('sample').onchange=reset;$('reset').onclick=reset
 $('before').onclick=()=>{plan=false;draw()};$('after').onclick=()=>{plan=true;draw()};reset()
